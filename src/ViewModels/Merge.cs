@@ -47,6 +47,11 @@ namespace SourceGit.ViewModels
             set;
         } = false;
 
+        public bool CheckoutIntoFirst
+        {
+            get => _checkoutFirst != null;
+        }
+
         public MergeTestingState TestingState
         {
             get => _testingState;
@@ -64,6 +69,16 @@ namespace SourceGit.ViewModels
 
             if (!forceFastForward)
                 Test();
+        }
+
+        /// <summary>
+        ///     Merges `source` into the local branch `into`, which is not the current branch. `into` is checked out first.
+        /// </summary>
+        public Merge(Repository repo, Models.Branch source, Models.Branch into)
+            : this(repo, source, into.Name, false)
+        {
+            if (!into.IsCurrent)
+                _checkoutFirst = into;
         }
 
         public Merge(Repository repo, Models.Commit source, string into)
@@ -98,6 +113,27 @@ namespace SourceGit.ViewModels
 
             var log = _repo.CreateLog($"Merging '{_sourceName}' into '{Into}'");
             Use(log);
+
+            if (_checkoutFirst != null)
+            {
+                ProgressDescription = $"Checkout '{Into}' ...";
+
+                var checkedOut = await new Commands.Checkout(_repo.FullPath)
+                    .Use(log)
+                    .BranchAsync(Into, false);
+
+                if (!checkedOut)
+                {
+                    _repo.MarkWorkingCopyDirtyManually();
+                    log.Complete();
+                    return false;
+                }
+
+                await _repo.AutoUpdateSubmodulesAsync(log);
+                _repo.RefreshAfterCheckoutBranch(_checkoutFirst);
+
+                ProgressDescription = $"Merging '{_sourceName}' into '{Into}' ...";
+            }
 
             var succ = await new Commands.Merge(_repo.FullPath, _sourceName, Mode.Arg, _canEditMessage && Edit)
                 .Use(log)
@@ -172,6 +208,7 @@ namespace SourceGit.ViewModels
 
         private readonly Repository _repo = null;
         private readonly string _sourceName;
+        private readonly Models.Branch _checkoutFirst = null;
         private Models.MergeMode _mode = Models.MergeMode.Default;
         private bool _canEditMessage = true;
         private MergeTestingState _testingState = MergeTestingState.Disabled;
