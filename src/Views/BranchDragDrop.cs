@@ -231,13 +231,11 @@ namespace SourceGit.Views
                     !remoteSource.FullName.Equals(remoteTarget.FullName, StringComparison.Ordinal) &&
                     targetRemote.TryGetCreatePullRequestURL(out prURL, remoteSource.Name, remoteTarget.Name, sourceRemote);
 
-                // Only offer the action when the target's host supports it. If the source is not pushed yet, show it disabled.
-                if (canCreatePR || (remoteSource == null && targetRemote.TryGetCreatePullRequestURL(out _, source.Name, remoteTarget.Name, null)))
+                if (canCreatePR)
                 {
                     var createPR = new MenuItem();
-                    createPR.Header = App.Text("BranchCM.CreatePRFromTo", remoteSource?.FriendlyName ?? source.FriendlyName, remoteTarget.FriendlyName);
+                    createPR.Header = App.Text("BranchCM.CreatePRFromTo", remoteSource.FriendlyName, remoteTarget.FriendlyName);
                     createPR.Icon = owner.CreateMenuIcon("Icons.CreatePR");
-                    createPR.IsEnabled = canCreatePR;
                     createPR.Click += (_, e) =>
                     {
                         Native.OS.OpenBrowser(prURL);
@@ -246,6 +244,32 @@ namespace SourceGit.Views
 
                     menu.Items.Add(new MenuItem() { Header = "-" });
                     menu.Items.Add(createPR);
+                }
+                else if (remoteSource == null && source.IsLocal && !repo.IsBare && targetRemote.TryGetCreatePullRequestURL(out _, source.Name, remoteTarget.Name, null))
+                {
+                    // The source is not pushed yet: push it first, then open the pull request for the pushed branch.
+                    var pushAndCreatePR = new MenuItem();
+                    pushAndCreatePR.Header = App.Text("BranchCM.PushAndCreatePR", source.FriendlyName, remoteTarget.FriendlyName);
+                    pushAndCreatePR.Icon = owner.CreateMenuIcon("Icons.CreatePR");
+                    pushAndCreatePR.Click += (_, e) =>
+                    {
+                        if (repo.CanCreatePopup())
+                        {
+                            var push = new ViewModels.Push(repo, source);
+                            push.Tracking = true;
+                            push.OnPushed = (pushedRemote, pushedBranch) =>
+                            {
+                                if (targetRemote.TryGetCreatePullRequestURL(out var url, pushedBranch, remoteTarget.Name, pushedRemote))
+                                    Native.OS.OpenBrowser(url);
+                            };
+                            repo.ShowPopup(push);
+                        }
+
+                        e.Handled = true;
+                    };
+
+                    menu.Items.Add(new MenuItem() { Header = "-" });
+                    menu.Items.Add(pushAndCreatePR);
                 }
             }
 
