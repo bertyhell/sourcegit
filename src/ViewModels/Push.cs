@@ -114,6 +114,15 @@ namespace SourceGit.ViewModels
             get => true;
         }
 
+        /// <summary>
+        ///     Called after a successful push with the remote and the name of the remote branch that was pushed to.
+        /// </summary>
+        public Action<Models.Remote, string> OnPushed
+        {
+            get;
+            set;
+        }
+
         public Push(Repository repo, Models.Branch localBranch)
         {
             _repo = repo;
@@ -225,6 +234,10 @@ namespace SourceGit.ViewModels
             log.Complete();
 
             _cancellation = null;
+
+            if (succ)
+                OnPushed?.Invoke(_selectedRemote, _selectedRemoteBranch.Name);
+
             return succ;
         }
 
