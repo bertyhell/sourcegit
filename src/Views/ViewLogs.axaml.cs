@@ -36,7 +36,7 @@ namespace SourceGit.Views
 
             var rm = new MenuItem();
             rm.Header = App.Text("ViewLogs.Delete");
-            rm.Icon = this.CreateMenuIcon("Icons.Clear");
+            rm.Icon = this.CreateMenuIcon("Icons.Clear", ActionColor.Delete);
             rm.Click += (_, ev) =>
             {
                 vm.Logs.Remove(log);

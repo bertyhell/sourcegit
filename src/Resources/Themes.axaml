@@ -33,6 +33,11 @@
       <Color x:Key="Color.InlineCode">#FFE4E4E4</Color>
       <Color x:Key="Color.InlineCodeFG">Black</Color>
       <Color x:Key="Color.SubPanel">#FFFBFBFB</Color>
+      <Color x:Key="Color.Action.Delete">#FFD13438</Color>
+      <Color x:Key="Color.Action.Merge">#FF8250DF</Color>
+      <Color x:Key="Color.Action.Fetch">#FF1A7F37</Color>
+      <Color x:Key="Color.Action.Pull">#FFD9730D</Color>
+      <Color x:Key="Color.Action.Push">#FF0969DA</Color>
     </ResourceDictionary>
 
     <ResourceDictionary x:Key="Dark">
@@ -67,6 +72,11 @@
       <Color x:Key="Color.InlineCode">#FF383838</Color>
       <Color x:Key="Color.InlineCodeFG">#FFF0F0F0</Color>
       <Color x:Key="Color.SubPanel">#FF272727</Color>
+      <Color x:Key="Color.Action.Delete">#FFF1707B</Color>
+      <Color x:Key="Color.Action.Merge">#FFB392F0</Color>
+      <Color x:Key="Color.Action.Fetch">#FF3FB950</Color>
+      <Color x:Key="Color.Action.Pull">#FFF0883E</Color>
+      <Color x:Key="Color.Action.Push">#FF58A6FF</Color>
     </ResourceDictionary>
   </ResourceDictionary.ThemeDictionaries>
 
@@ -103,4 +113,9 @@
   <SolidColorBrush x:Key="Brush.InlineCode" Color="{DynamicResource Color.InlineCode}"/>
   <SolidColorBrush x:Key="Brush.InlineCodeFG" Color="{DynamicResource Color.InlineCodeFG}"/>
   <SolidColorBrush x:Key="Brush.SubPanel" Color="{DynamicResource Color.SubPanel}"/>
+  <SolidColorBrush x:Key="Brush.Action.Delete" Color="{DynamicResource Color.Action.Delete}"/>
+  <SolidColorBrush x:Key="Brush.Action.Merge" Color="{DynamicResource Color.Action.Merge}"/>
+  <SolidColorBrush x:Key="Brush.Action.Fetch" Color="{DynamicResource Color.Action.Fetch}"/>
+  <SolidColorBrush x:Key="Brush.Action.Pull" Color="{DynamicResource Color.Action.Pull}"/>
+  <SolidColorBrush x:Key="Brush.Action.Push" Color="{DynamicResource Color.Action.Push}"/>
 </ResourceDictionary>

@@ -249,7 +249,7 @@ namespace SourceGit.Views
 
                     var rm = new MenuItem();
                     rm.Header = App.Text("Submodule.Remove");
-                    rm.Icon = this.CreateMenuIcon("Icons.Clear");
+                    rm.Icon = this.CreateMenuIcon("Icons.Clear", ActionColor.Delete);
                     rm.Click += (_, ev) =>
                     {
                         if (repo.CanCreatePopup())

@@ -9,7 +9,7 @@
              x:DataType="vm:GitFlowFinish">
   <StackPanel Orientation="Vertical" Margin="8,0">
     <StackPanel Orientation="Horizontal">
-      <Path Width="16" Height="16"
+      <Path Classes="action_merge" Width="16" Height="16"
             Margin="0,0,8,0"
             Data="{StaticResource Icons.GitFlow.Finish}"/>
 

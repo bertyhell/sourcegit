@@ -173,7 +173,7 @@ namespace SourceGit.Views
 
                 var delete = new MenuItem();
                 delete.Header = App.Text("Welcome.Delete");
-                delete.Icon = this.CreateMenuIcon("Icons.Clear");
+                delete.Icon = this.CreateMenuIcon("Icons.Clear", ActionColor.Delete);
                 delete.Click += (_, e) =>
                 {
                     node.Delete();

@@ -129,7 +129,7 @@
                     Focusable="False"
                     Click="OnResetToEntry"
                     ToolTip.Tip="{DynamicResource Text.Reflog.ResetTo}">
-              <Path Width="13" Height="13" Data="{StaticResource Icons.Reset}"/>
+              <Path Classes="action_delete" Width="13" Height="13" Data="{StaticResource Icons.Reset}"/>
             </Button>
           </Grid>
         </DataTemplate>

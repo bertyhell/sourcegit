@@ -441,6 +441,21 @@
     <Setter Property="HorizontalAlignment" Value="Center"/>
     <Setter Property="VerticalAlignment" Value="Center"/>
   </Style>
+  <Style Selector="Path.action_delete">
+    <Setter Property="Fill" Value="{DynamicResource Brush.Action.Delete}"/>
+  </Style>
+  <Style Selector="Path.action_merge">
+    <Setter Property="Fill" Value="{DynamicResource Brush.Action.Merge}"/>
+  </Style>
+  <Style Selector="Path.action_fetch">
+    <Setter Property="Fill" Value="{DynamicResource Brush.Action.Fetch}"/>
+  </Style>
+  <Style Selector="Path.action_pull">
+    <Setter Property="Fill" Value="{DynamicResource Brush.Action.Pull}"/>
+  </Style>
+  <Style Selector="Path.action_push">
+    <Setter Property="Fill" Value="{DynamicResource Brush.Action.Push}"/>
+  </Style>
   <Style Selector="Path[IsVisible=True].rotating">
     <Setter Property="Opacity" Value="0"/>
     <Setter Property="Data" Value="{StaticResource Icons.Loading}"/>

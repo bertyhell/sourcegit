@@ -306,7 +306,7 @@ namespace SourceGit.Views
                     {
                         var finish = new MenuItem();
                         finish.Header = App.Text("GitFlow.Finish", repo.CurrentBranch.Name);
-                        finish.Icon = this.CreateMenuIcon("Icons.GitFlow.Finish");
+                        finish.Icon = this.CreateMenuIcon("Icons.GitFlow.Finish", ActionColor.Merge);
                         finish.Click += (_, e) =>
                         {
                             if (repo.CanCreatePopup())
@@ -364,7 +364,7 @@ namespace SourceGit.Views
 
                     var fetch = new MenuItem();
                     fetch.Header = App.Text("GitLFS.Fetch");
-                    fetch.Icon = this.CreateMenuIcon("Icons.Fetch");
+                    fetch.Icon = this.CreateMenuIcon("Icons.Fetch", ActionColor.Fetch);
                     fetch.IsEnabled = repo.Remotes.Count > 0;
                     fetch.Click += async (_, e) =>
                     {
@@ -382,7 +382,7 @@ namespace SourceGit.Views
 
                     var pull = new MenuItem();
                     pull.Header = App.Text("GitLFS.Pull");
-                    pull.Icon = this.CreateMenuIcon("Icons.Pull");
+                    pull.Icon = this.CreateMenuIcon("Icons.Pull", ActionColor.Pull);
                     pull.IsEnabled = repo.Remotes.Count > 0;
                     pull.Click += async (_, e) =>
                     {
@@ -400,7 +400,7 @@ namespace SourceGit.Views
 
                     var push = new MenuItem();
                     push.Header = App.Text("GitLFS.Push");
-                    push.Icon = this.CreateMenuIcon("Icons.Push");
+                    push.Icon = this.CreateMenuIcon("Icons.Push", ActionColor.Push);
                     push.IsEnabled = repo.Remotes.Count > 0;
                     push.Click += async (_, e) =>
                     {
@@ -418,7 +418,7 @@ namespace SourceGit.Views
 
                     var prune = new MenuItem();
                     prune.Header = App.Text("GitLFS.Prune");
-                    prune.Icon = this.CreateMenuIcon("Icons.Clean");
+                    prune.Icon = this.CreateMenuIcon("Icons.Clean", ActionColor.Delete);
                     prune.Click += async (_, e) =>
                     {
                         if (repo.CanCreatePopup())

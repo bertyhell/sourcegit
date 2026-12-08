@@ -57,6 +57,31 @@ namespace SourceGit.Views
             return null;
         }
 
+        public static Path CreateMenuIcon(this Control control, string iconKey, ActionColor color)
+        {
+            var icon = control.CreateMenuIcon(iconKey);
+            icon?.SetActionColor(color);
+            return icon;
+        }
+
+        public static void SetActionColor(this Path icon, ActionColor color)
+        {
+            foreach (var c in ActionColorClasses)
+                icon.Classes.Remove(c);
+
+            if (color != ActionColor.None)
+                icon.Classes.Add(ActionColorClasses[(int)color - 1]);
+        }
+
+        private static readonly string[] ActionColorClasses =
+        [
+            "action_delete",
+            "action_merge",
+            "action_fetch",
+            "action_pull",
+            "action_push",
+        ];
+
         public static void ShowWindow(this Control control, object data)
         {
             if (data == null)

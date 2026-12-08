@@ -10,7 +10,7 @@
              x:DataType="vm:Pull">
   <StackPanel Orientation="Vertical" Margin="8,0">
     <StackPanel Orientation="Horizontal">
-      <Path Width="16" Height="16"
+      <Path Classes="action_pull" Width="16" Height="16"
             Data="{StaticResource Icons.Pull}"/>
 
       <TextBlock FontSize="18"

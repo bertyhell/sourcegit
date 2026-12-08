@@ -204,7 +204,7 @@ namespace SourceGit.Views
 
                 var remove = new MenuItem();
                 remove.Header = App.Text("Worktree.Remove");
-                remove.Icon = this.CreateMenuIcon("Icons.Clear");
+                remove.Icon = this.CreateMenuIcon("Icons.Clear", ActionColor.Delete);
                 remove.IsEnabled = !worktree.IsCurrent && !worktree.IsMain;
                 remove.Click += (_, ev) =>
                 {

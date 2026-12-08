@@ -10,7 +10,7 @@
              x:DataType="vm:Push">
   <StackPanel Orientation="Vertical" Margin="8,0">
     <StackPanel Orientation="Horizontal">
-      <Path Width="16" Height="16"
+      <Path Classes="action_push" Width="16" Height="16"
             Data="{StaticResource Icons.Push}"/>
 
       <TextBlock FontSize="18"

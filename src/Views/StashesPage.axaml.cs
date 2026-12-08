@@ -70,7 +70,7 @@ namespace SourceGit.Views
 
                 var drop = new MenuItem();
                 drop.Header = App.Text("StashCM.Drop");
-                drop.Icon = this.CreateMenuIcon("Icons.Clear");
+                drop.Icon = this.CreateMenuIcon("Icons.Clear", ActionColor.Delete);
                 drop.Tag = "Back/Delete";
                 drop.Click += (_, ev) =>
                 {
