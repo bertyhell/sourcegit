@@ -299,6 +299,35 @@ namespace SourceGit.ViewModels
             return Models.BisectState.WaitingForMark;
         }
 
+        public List<string> GetCommitsAbove(List<string> heads)
+        {
+            var set = new HashSet<string>(heads);
+            var topMost = _commits.FindIndex(x => set.Contains(x.SHA));
+            if (topMost <= 0)
+                return null;
+
+            var shas = new List<string>(topMost);
+            for (var i = topMost - 1; i >= 0; i--)
+                shas.Add(_commits[i].SHA);
+            return shas;
+        }
+
+        public void NavigateToFirstExisting(List<string> shas)
+        {
+            var lookup = new Dictionary<string, Models.Commit>(_commits.Count);
+            foreach (var c in _commits)
+                lookup.TryAdd(c.SHA, c);
+
+            foreach (var sha in shas)
+            {
+                if (lookup.TryGetValue(sha, out var commit))
+                {
+                    SelectedCommits = [commit];
+                    return;
+                }
+            }
+        }
+
         public void NavigateTo(string commitSHA)
         {
             var commit = _commits.Find(x => x.SHA.StartsWith(commitSHA, StringComparison.Ordinal));

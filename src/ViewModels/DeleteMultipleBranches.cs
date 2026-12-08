@@ -29,6 +29,8 @@ namespace SourceGit.ViewModels
             using var lockWatcher = _repo.LockWatcher();
             ProgressDescription = "Deleting multiple branches...";
 
+            var focusCandidates = _repo.GetCommitsAboveBranches(Targets);
+
             var log = _repo.CreateLog("Delete Multiple Branches");
             Use(log);
 
@@ -46,6 +48,10 @@ namespace SourceGit.ViewModels
             }
 
             log.Complete();
+
+            if (focusCandidates != null)
+                _repo.NavigateToFirstExistingCommitDelayed(focusCandidates);
+
             _repo.MarkBranchesDirtyManually();
             return true;
         }
