@@ -180,9 +180,9 @@ namespace SourceGit.Views
                 var merge = new MenuItem();
                 merge.Header = App.Text("BranchCM.Merge", source.FriendlyName, target.FriendlyName);
                 merge.Icon = owner.CreateMenuIcon("Icons.Merge");
-                // Merging into a local branch that is not the current one checks it out first. A branch checked out
-                // in another worktree cannot be checked out here.
-                merge.IsEnabled = target.IsCurrent || (target.IsLocal && !target.HasWorktree);
+                // Merging into a branch that is not the current one checks it out first (for a remote branch: its local
+                // tracking branch, created when missing).
+                merge.IsEnabled = ViewModels.Merge.CanMergeInto(repo, target);
                 merge.Click += (_, e) =>
                 {
                     if (repo.CanCreatePopup())

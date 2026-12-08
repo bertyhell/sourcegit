@@ -1,4 +1,5 @@
-﻿using System.IO;
+﻿using System;
+using System.IO;
 using System.Threading.Tasks;
 using Avalonia.Threading;
 
@@ -49,7 +50,7 @@ namespace SourceGit.ViewModels
 
         public bool CheckoutIntoFirst
         {
-            get => _checkoutFirst != null;
+            get => (_checkoutFirst != null && !_checkoutFirst.IsCurrent) || _fastForwardLocal || (_remoteInto != null && _checkoutFirst == null);
         }
 
         public MergeTestingState TestingState
@@ -72,13 +73,71 @@ namespace SourceGit.ViewModels
         }
 
         /// <summary>
-        ///     Merges `source` into the local branch `into`, which is not the current branch. `into` is checked out first.
+        ///     Merges `source` into `into`, which does not have to be the current branch. A local `into` is checked out
+        ///     first. For a remote `into`, the local branch tracking it is checked out (and fast-forwarded when it is only
+        ///     behind), or created when there is none.
         /// </summary>
         public Merge(Repository repo, Models.Branch source, Models.Branch into)
-            : this(repo, source, into.Name, false)
         {
-            if (!into.IsCurrent)
-                _checkoutFirst = into;
+            _repo = repo;
+            _sourceName = source.FriendlyName;
+            Source = source;
+
+            var testInto = into.Name;
+            if (into.IsLocal)
+            {
+                Into = into.Name;
+                if (!into.IsCurrent)
+                    _checkoutFirst = into;
+            }
+            else
+            {
+                _remoteInto = into;
+
+                var local = FindLocalTrackingBranch(repo, into);
+                if (local == null)
+                {
+                    Into = into.Name;
+                    testInto = into.FullName;
+                }
+                else
+                {
+                    Into = local.Name;
+                    _checkoutFirst = local;
+
+                    // Only fast-forward to the remote branch when that cannot lose local commits.
+                    _fastForwardLocal = local.Ahead.Count == 0 && !local.Head.Equals(into.Head, StringComparison.Ordinal);
+                    testInto = _fastForwardLocal ? into.FullName : local.Name;
+                }
+            }
+
+            Mode = AutoSelectMergeMode();
+            Test(testInto);
+        }
+
+        /// <summary>
+        ///     Whether `into` can be checked out (or, for a remote branch, its local tracking branch checked out or created)
+        ///     to merge into it.
+        /// </summary>
+        public static bool CanMergeInto(Repository repo, Models.Branch into)
+        {
+            if (into.IsCurrent)
+                return true;
+
+            if (into.IsLocal)
+                return !into.HasWorktree;
+
+            var local = FindLocalTrackingBranch(repo, into);
+            if (local != null)
+                return !local.HasWorktree;
+
+            // A local branch with the same name that does not track `into` blocks creating the tracking branch.
+            return !repo.Branches.Exists(x => x.IsLocal && x.Name.Equals(into.Name, StringComparison.Ordinal));
+        }
+
+        private static Models.Branch FindLocalTrackingBranch(Repository repo, Models.Branch remote)
+        {
+            return repo.Branches.Find(x => x.IsLocal && remote.FullName.Equals(x.Upstream, StringComparison.Ordinal));
         }
 
         public Merge(Repository repo, Models.Commit source, string into)
@@ -114,13 +173,64 @@ namespace SourceGit.ViewModels
             var log = _repo.CreateLog($"Merging '{_sourceName}' into '{Into}'");
             Use(log);
 
-            if (_checkoutFirst != null)
+            if (CheckoutIntoFirst)
             {
                 ProgressDescription = $"Checkout '{Into}' ...";
 
-                var checkedOut = await new Commands.Checkout(_repo.FullPath)
-                    .Use(log)
-                    .BranchAsync(Into, false);
+                bool checkedOut;
+                if (_remoteInto != null && _checkoutFirst == null)
+                {
+                    // Create a local branch tracking the remote branch.
+                    checkedOut = await new Commands.Checkout(_repo.FullPath)
+                        .Use(log)
+                        .BranchAsync(Into, _remoteInto.FullName, false, false);
+
+                    if (checkedOut)
+                    {
+                        await new Commands.Branch(_repo.FullPath, Into)
+                            .Use(log)
+                            .SetUpstreamAsync(_remoteInto);
+
+                        await _repo.AutoUpdateSubmodulesAsync(log);
+                        _repo.RefreshAfterCreateBranch(new Models.Branch()
+                        {
+                            Name = Into,
+                            FullName = $"refs/heads/{Into}",
+                            CommitterDate = _remoteInto.CommitterDate,
+                            Head = _remoteInto.Head,
+                            IsLocal = true,
+                            Upstream = _remoteInto.FullName,
+                        }, true);
+                    }
+                }
+                else if (_fastForwardLocal)
+                {
+                    checkedOut = await new Commands.Checkout(_repo.FullPath)
+                        .Use(log)
+                        .BranchAsync(Into, _remoteInto.FullName, false, true);
+
+                    if (checkedOut)
+                    {
+                        await _repo.AutoUpdateSubmodulesAsync(log);
+
+                        _checkoutFirst.Behind.Clear();
+                        _checkoutFirst.Head = _remoteInto.Head;
+                        _checkoutFirst.CommitterDate = _remoteInto.CommitterDate;
+                        _repo.RefreshAfterCheckoutBranch(_checkoutFirst);
+                    }
+                }
+                else
+                {
+                    checkedOut = await new Commands.Checkout(_repo.FullPath)
+                        .Use(log)
+                        .BranchAsync(Into, false);
+
+                    if (checkedOut)
+                    {
+                        await _repo.AutoUpdateSubmodulesAsync(log);
+                        _repo.RefreshAfterCheckoutBranch(_checkoutFirst);
+                    }
+                }
 
                 if (!checkedOut)
                 {
@@ -128,9 +238,6 @@ namespace SourceGit.ViewModels
                     log.Complete();
                     return false;
                 }
-
-                await _repo.AutoUpdateSubmodulesAsync(log);
-                _repo.RefreshAfterCheckoutBranch(_checkoutFirst);
 
                 ProgressDescription = $"Merging '{_sourceName}' into '{Into}' ...";
             }
@@ -184,16 +291,17 @@ namespace SourceGit.ViewModels
             return Models.MergeMode.Supported[preferredMergeModeIdx];
         }
 
-        private void Test()
+        private void Test(string into = null)
         {
             if (Native.OS.GitVersion < Models.GitVersions.TESTING_MERGE)
                 return;
 
             TestingState = MergeTestingState.Testing;
+            into ??= Into;
 
             Task.Run(async () =>
             {
-                var exitCode = await new Commands.MergeTree(_repo.FullPath, _sourceName, Into)
+                var exitCode = await new Commands.MergeTree(_repo.FullPath, _sourceName, into)
                     .GetExitCodeAsync()
                     .ConfigureAwait(false);
 
@@ -209,6 +317,8 @@ namespace SourceGit.ViewModels
         private readonly Repository _repo = null;
         private readonly string _sourceName;
         private readonly Models.Branch _checkoutFirst = null;
+        private readonly Models.Branch _remoteInto = null;
+        private readonly bool _fastForwardLocal = false;
         private Models.MergeMode _mode = Models.MergeMode.Default;
         private bool _canEditMessage = true;
         private MergeTestingState _testingState = MergeTestingState.Disabled;
