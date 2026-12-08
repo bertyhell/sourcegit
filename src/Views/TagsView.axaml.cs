@@ -260,7 +260,7 @@ namespace SourceGit.Views
 
                 var pushTag = new MenuItem();
                 pushTag.Header = App.Text("TagCM.Push", tag.Name);
-                pushTag.Icon = this.CreateMenuIcon("Icons.Push");
+                pushTag.Icon = this.CreateMenuIcon("Icons.Push", ActionColor.Push);
                 pushTag.IsEnabled = repo.Remotes.Count > 0;
                 pushTag.Click += (_, ev) =>
                 {
@@ -275,7 +275,7 @@ namespace SourceGit.Views
                 {
                     var mergeTag = new MenuItem();
                     mergeTag.Header = App.Text("TagCM.Merge", tag.Name, current.Name);
-                    mergeTag.Icon = this.CreateMenuIcon("Icons.Merge");
+                    mergeTag.Icon = this.CreateMenuIcon("Icons.Merge", ActionColor.Merge);
                     mergeTag.Click += (_, ev) =>
                     {
                         if (repo.CanCreatePopup())
@@ -287,7 +287,7 @@ namespace SourceGit.Views
 
                 var deleteTag = new MenuItem();
                 deleteTag.Header = App.Text("TagCM.Delete", tag.Name);
-                deleteTag.Icon = this.CreateMenuIcon("Icons.Clear");
+                deleteTag.Icon = this.CreateMenuIcon("Icons.Clear", ActionColor.Delete);
                 deleteTag.Click += (_, ev) =>
                 {
                     if (repo.CanCreatePopup())
@@ -419,7 +419,7 @@ namespace SourceGit.Views
 
                 var deleteMultiple = new MenuItem();
                 deleteMultiple.Header = App.Text("TagCM.DeleteMultiple", selected.Count);
-                deleteMultiple.Icon = this.CreateMenuIcon("Icons.Clear");
+                deleteMultiple.Icon = this.CreateMenuIcon("Icons.Clear", ActionColor.Delete);
                 deleteMultiple.Click += (_, ev) =>
                 {
                     if (repo.CanCreatePopup())

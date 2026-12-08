@@ -8,7 +8,7 @@
              x:DataType="vm:FetchInto">
   <StackPanel Orientation="Vertical" Margin="8,0">
     <StackPanel Orientation="Horizontal">
-      <Path Width="16" Height="16"
+      <Path Classes="action_fetch" Width="16" Height="16"
             Data="{StaticResource Icons.Fetch}"/>
 
       <TextBlock FontSize="18"

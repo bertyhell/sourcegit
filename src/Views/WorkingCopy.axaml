@@ -72,7 +72,7 @@
                   VerticalAlignment="Center"
                   Command="{Binding DiscardAllChanges}"
                   ToolTip.Tip="{DynamicResource Text.WorkingCopy.DiscardAll}">
-            <Path Width="14" Height="14" Data="{StaticResource Icons.Undo}"/>
+            <Path Classes="action_delete" Width="14" Height="14" Data="{StaticResource Icons.Undo}"/>
           </Button>
           
           <v:ChangeViewModeSwitcher Grid.Column="3"

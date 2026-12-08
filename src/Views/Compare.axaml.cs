@@ -270,7 +270,7 @@ namespace SourceGit.Views
                 {
                     var cherryPick = new MenuItem();
                     cherryPick.Header = App.Text("CommitCM.CherryPickMultiple");
-                    cherryPick.Icon = this.CreateMenuIcon("Icons.CherryPick");
+                    cherryPick.Icon = this.CreateMenuIcon("Icons.CherryPick", ActionColor.Merge);
                     cherryPick.Click += (_, ev) =>
                     {
                         vm.CherryPick(commits);

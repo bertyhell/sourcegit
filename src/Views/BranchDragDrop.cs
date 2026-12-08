@@ -179,7 +179,7 @@ namespace SourceGit.Views
             {
                 var merge = new MenuItem();
                 merge.Header = App.Text("BranchCM.Merge", source.FriendlyName, target.FriendlyName);
-                merge.Icon = owner.CreateMenuIcon("Icons.Merge");
+                merge.Icon = owner.CreateMenuIcon("Icons.Merge", ActionColor.Merge);
                 // Merging into a branch that is not the current one checks it out first (for a remote branch: its local
                 // tracking branch, created when missing).
                 merge.IsEnabled = ViewModels.Merge.CanMergeInto(repo, target);
@@ -192,7 +192,7 @@ namespace SourceGit.Views
 
                 var rebase = new MenuItem();
                 rebase.Header = App.Text("BranchCM.Rebase", source.FriendlyName, target.FriendlyName);
-                rebase.Icon = owner.CreateMenuIcon("Icons.Rebase");
+                rebase.Icon = owner.CreateMenuIcon("Icons.Rebase", ActionColor.Merge);
                 rebase.IsEnabled = source.IsCurrent;
                 rebase.Click += (_, e) =>
                 {
@@ -203,7 +203,7 @@ namespace SourceGit.Views
 
                 var interactiveRebase = new MenuItem();
                 interactiveRebase.Header = App.Text("BranchCM.InteractiveRebase.Manually", source.FriendlyName, target.FriendlyName);
-                interactiveRebase.Icon = owner.CreateMenuIcon("Icons.InteractiveRebase");
+                interactiveRebase.Icon = owner.CreateMenuIcon("Icons.InteractiveRebase", ActionColor.Merge);
                 interactiveRebase.IsEnabled = source.IsCurrent && !source.Head.Equals(target.Head, StringComparison.Ordinal);
                 interactiveRebase.Click += async (_, e) =>
                 {
@@ -235,7 +235,7 @@ namespace SourceGit.Views
                 {
                     var createPR = new MenuItem();
                     createPR.Header = App.Text("BranchCM.CreatePRFromTo", remoteSource.FriendlyName, remoteTarget.FriendlyName);
-                    createPR.Icon = owner.CreateMenuIcon("Icons.CreatePR");
+                    createPR.Icon = owner.CreateMenuIcon("Icons.CreatePR", ActionColor.Push);
                     createPR.Click += (_, e) =>
                     {
                         Native.OS.OpenBrowser(prURL);
@@ -250,7 +250,7 @@ namespace SourceGit.Views
                     // The source is not pushed yet: push it first, then open the pull request for the pushed branch.
                     var pushAndCreatePR = new MenuItem();
                     pushAndCreatePR.Header = App.Text("BranchCM.PushAndCreatePR", source.FriendlyName, remoteTarget.FriendlyName);
-                    pushAndCreatePR.Icon = owner.CreateMenuIcon("Icons.CreatePR");
+                    pushAndCreatePR.Icon = owner.CreateMenuIcon("Icons.CreatePR", ActionColor.Push);
                     pushAndCreatePR.Click += (_, e) =>
                     {
                         if (repo.CanCreatePopup())

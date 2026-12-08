@@ -455,7 +455,7 @@ namespace SourceGit.Views
 
                     var discard = new MenuItem();
                     discard.Header = App.Text("FileCM.Discard");
-                    discard.Icon = this.CreateMenuIcon("Icons.Undo");
+                    discard.Icon = this.CreateMenuIcon("Icons.Undo", ActionColor.Delete);
                     discard.Tag = "Back/Delete";
                     discard.Click += (_, e) =>
                     {
@@ -862,7 +862,7 @@ namespace SourceGit.Views
 
                 var discard = new MenuItem();
                 discard.Header = App.Text("FileCM.DiscardMulti", changes.Count);
-                discard.Icon = this.CreateMenuIcon("Icons.Undo");
+                discard.Icon = this.CreateMenuIcon("Icons.Undo", ActionColor.Delete);
                 discard.Tag = "Back/Delete";
                 discard.Click += (_, e) =>
                 {
@@ -1066,7 +1066,7 @@ namespace SourceGit.Views
 
                 var discard = new MenuItem();
                 discard.Header = App.Text("FileCM.Discard");
-                discard.Icon = this.CreateMenuIcon("Icons.Undo");
+                discard.Icon = this.CreateMenuIcon("Icons.Undo", ActionColor.Delete);
                 discard.Tag = "Back/Delete";
                 discard.IsEnabled = !vm.UseAmend;
                 discard.Click += (_, e) =>
@@ -1294,7 +1294,7 @@ namespace SourceGit.Views
 
                 var discard = new MenuItem();
                 discard.Header = App.Text("FileCM.DiscardMulti", changes.Count);
-                discard.Icon = this.CreateMenuIcon("Icons.Undo");
+                discard.Icon = this.CreateMenuIcon("Icons.Undo", ActionColor.Delete);
                 discard.Tag = "Back/Delete";
                 discard.IsEnabled = !vm.UseAmend;
                 discard.Click += (_, e) =>

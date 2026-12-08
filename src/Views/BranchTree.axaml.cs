@@ -609,7 +609,7 @@ namespace SourceGit.Views
                 {
                     var mergeMulti = new MenuItem();
                     mergeMulti.Header = App.Text("BranchCM.MergeMultiBranches", branches.Count);
-                    mergeMulti.Icon = this.CreateMenuIcon("Icons.Merge");
+                    mergeMulti.Icon = this.CreateMenuIcon("Icons.Merge", ActionColor.Merge);
                     mergeMulti.Click += (_, ev) =>
                     {
                         repo.MergeMultipleBranches(branches);
@@ -618,7 +618,7 @@ namespace SourceGit.Views
 
                     var deleteMulti = new MenuItem();
                     deleteMulti.Header = App.Text("BranchCM.DeleteMultiBranches", branches.Count);
-                    deleteMulti.Icon = this.CreateMenuIcon("Icons.Clear");
+                    deleteMulti.Icon = this.CreateMenuIcon("Icons.Clear", ActionColor.Delete);
                     deleteMulti.Tag = "Delete/Back";
                     deleteMulti.Click += (_, ev) =>
                     {
@@ -788,7 +788,7 @@ namespace SourceGit.Views
 
             var push = new MenuItem();
             push.Header = App.Text("BranchCM.Push", branch.Name);
-            push.Icon = this.CreateMenuIcon("Icons.Push");
+            push.Icon = this.CreateMenuIcon("Icons.Push", ActionColor.Push);
             push.IsEnabled = repo.Remotes.Count > 0;
             push.Click += (_, e) =>
             {
@@ -805,7 +805,7 @@ namespace SourceGit.Views
                     {
                         var fastForward = new MenuItem();
                         fastForward.Header = App.Text("BranchCM.FastForward", upstream.FriendlyName);
-                        fastForward.Icon = this.CreateMenuIcon("Icons.FastForward");
+                        fastForward.Icon = this.CreateMenuIcon("Icons.FastForward", ActionColor.Pull);
                         fastForward.IsEnabled = branch.Ahead.Count == 0 && branch.Behind.Count > 0;
                         fastForward.Click += async (_, e) =>
                         {
@@ -816,7 +816,7 @@ namespace SourceGit.Views
 
                         var pull = new MenuItem();
                         pull.Header = App.Text("BranchCM.Pull", upstream.FriendlyName);
-                        pull.Icon = this.CreateMenuIcon("Icons.Pull");
+                        pull.Icon = this.CreateMenuIcon("Icons.Pull", ActionColor.Pull);
                         pull.Click += (_, e) =>
                         {
                             if (repo.CanCreatePopup())
@@ -838,7 +838,7 @@ namespace SourceGit.Views
                 {
                     var finish = new MenuItem();
                     finish.Header = App.Text("BranchCM.Finish", branch.Name);
-                    finish.Icon = this.CreateMenuIcon("Icons.GitFlow.Finish");
+                    finish.Icon = this.CreateMenuIcon("Icons.GitFlow.Finish", ActionColor.Merge);
                     finish.IsEnabled = !repo.IsBare;
                     finish.Click += (_, e) =>
                     {
@@ -906,7 +906,7 @@ namespace SourceGit.Views
                 {
                     var fastForward = new MenuItem();
                     fastForward.Header = App.Text("BranchCM.FastForward", upstream.FriendlyName);
-                    fastForward.Icon = this.CreateMenuIcon("Icons.FastForward");
+                    fastForward.Icon = this.CreateMenuIcon("Icons.FastForward", ActionColor.Pull);
                     fastForward.IsEnabled = branch.Ahead.Count == 0 && branch.Behind.Count > 0;
                     fastForward.Click += async (_, e) =>
                     {
@@ -918,7 +918,7 @@ namespace SourceGit.Views
 
                     var fetchInto = new MenuItem();
                     fetchInto.Header = App.Text("BranchCM.FetchInto", upstream.FriendlyName, branch.Name);
-                    fetchInto.Icon = this.CreateMenuIcon("Icons.Fetch");
+                    fetchInto.Icon = this.CreateMenuIcon("Icons.Fetch", ActionColor.Fetch);
                     fetchInto.IsEnabled = branch.Ahead.Count == 0;
                     fetchInto.Click += async (_, e) =>
                     {
@@ -937,7 +937,7 @@ namespace SourceGit.Views
                 {
                     var merge = new MenuItem();
                     merge.Header = App.Text("BranchCM.Merge", branch.Name, current.Name);
-                    merge.Icon = this.CreateMenuIcon("Icons.Merge");
+                    merge.Icon = this.CreateMenuIcon("Icons.Merge", ActionColor.Merge);
                     merge.Click += (_, e) =>
                     {
                         if (repo.CanCreatePopup())
@@ -947,7 +947,7 @@ namespace SourceGit.Views
 
                     var rebase = new MenuItem();
                     rebase.Header = App.Text("BranchCM.Rebase", current.Name, branch.Name);
-                    rebase.Icon = this.CreateMenuIcon("Icons.Rebase");
+                    rebase.Icon = this.CreateMenuIcon("Icons.Rebase", ActionColor.Merge);
                     rebase.Click += (_, e) =>
                     {
                         if (repo.CanCreatePopup())
@@ -957,7 +957,7 @@ namespace SourceGit.Views
 
                     var interactiveRebase = new MenuItem();
                     interactiveRebase.Header = App.Text("BranchCM.InteractiveRebase.Manually", current.Name, branch.Name);
-                    interactiveRebase.Icon = this.CreateMenuIcon("Icons.InteractiveRebase");
+                    interactiveRebase.Icon = this.CreateMenuIcon("Icons.InteractiveRebase", ActionColor.Merge);
                     interactiveRebase.IsEnabled = !current.Head.Equals(branch.Head, StringComparison.Ordinal);
                     interactiveRebase.Click += async (_, e) =>
                     {
@@ -976,7 +976,7 @@ namespace SourceGit.Views
                     {
                         var finish = new MenuItem();
                         finish.Header = App.Text("BranchCM.Finish", branch.Name);
-                        finish.Icon = this.CreateMenuIcon("Icons.GitFlow.Finish");
+                        finish.Icon = this.CreateMenuIcon("Icons.GitFlow.Finish", ActionColor.Merge);
                         finish.IsEnabled = !repo.IsBare || !hasNoWorktree;
                         finish.Click += (_, e) =>
                         {
@@ -996,7 +996,7 @@ namespace SourceGit.Views
                     {
                         var move = new MenuItem();
                         move.Header = App.Text("BranchCM.ResetToSelectedCommit", branch.Name, selectedCommit.SHA.Substring(0, 10));
-                        move.Icon = this.CreateMenuIcon("Icons.Reset");
+                        move.Icon = this.CreateMenuIcon("Icons.Reset", ActionColor.Delete);
                         move.Click += (_, e) =>
                         {
                             if (repo.CanCreatePopup())
@@ -1078,7 +1078,7 @@ namespace SourceGit.Views
 
                 var delete = new MenuItem();
                 delete.Header = App.Text("BranchCM.Delete", branch.Name);
-                delete.Icon = this.CreateMenuIcon("Icons.Clear");
+                delete.Icon = this.CreateMenuIcon("Icons.Clear", ActionColor.Delete);
                 delete.Tag = "Delete/Back";
                 delete.IsEnabled = !branch.IsCurrent;
                 delete.Click += (_, e) =>
@@ -1123,7 +1123,7 @@ namespace SourceGit.Views
             {
                 var createPR = new MenuItem();
                 createPR.Header = App.Text("BranchCM.CreatePRForUpstream", upstream.FriendlyName);
-                createPR.Icon = this.CreateMenuIcon("Icons.CreatePR");
+                createPR.Icon = this.CreateMenuIcon("Icons.CreatePR", ActionColor.Push);
                 createPR.Click += (_, e) =>
                 {
                     if (repo.CanCreatePopup())
@@ -1231,7 +1231,7 @@ namespace SourceGit.Views
 
             var fetch = new MenuItem();
             fetch.Header = App.Text("RemoteCM.Fetch");
-            fetch.Icon = this.CreateMenuIcon("Icons.Fetch");
+            fetch.Icon = this.CreateMenuIcon("Icons.Fetch", ActionColor.Fetch);
             fetch.Click += (_, e) =>
             {
                 if (repo.CanCreatePopup())
@@ -1241,7 +1241,7 @@ namespace SourceGit.Views
 
             var prune = new MenuItem();
             prune.Header = App.Text("RemoteCM.Prune");
-            prune.Icon = this.CreateMenuIcon("Icons.Clean");
+            prune.Icon = this.CreateMenuIcon("Icons.Clean", ActionColor.Delete);
             prune.Click += async (_, e) =>
             {
                 if (repo.CanCreatePopup())
@@ -1291,7 +1291,7 @@ namespace SourceGit.Views
 
             var delete = new MenuItem();
             delete.Header = App.Text("RemoteCM.Delete");
-            delete.Icon = this.CreateMenuIcon("Icons.Clear");
+            delete.Icon = this.CreateMenuIcon("Icons.Clear", ActionColor.Delete);
             delete.Click += (_, e) =>
             {
                 if (repo.CanCreatePopup())
@@ -1350,7 +1350,7 @@ namespace SourceGit.Views
             {
                 var pull = new MenuItem();
                 pull.Header = App.Text("BranchCM.PullInto", name, current.Name);
-                pull.Icon = this.CreateMenuIcon("Icons.Pull");
+                pull.Icon = this.CreateMenuIcon("Icons.Pull", ActionColor.Pull);
                 pull.Click += (_, e) =>
                 {
                     if (repo.CanCreatePopup())
@@ -1360,7 +1360,7 @@ namespace SourceGit.Views
 
                 var merge = new MenuItem();
                 merge.Header = App.Text("BranchCM.Merge", name, current.Name);
-                merge.Icon = this.CreateMenuIcon("Icons.Merge");
+                merge.Icon = this.CreateMenuIcon("Icons.Merge", ActionColor.Merge);
                 merge.Click += (_, e) =>
                 {
                     if (repo.CanCreatePopup())
@@ -1370,7 +1370,7 @@ namespace SourceGit.Views
 
                 var rebase = new MenuItem();
                 rebase.Header = App.Text("BranchCM.Rebase", current.Name, name);
-                rebase.Icon = this.CreateMenuIcon("Icons.Rebase");
+                rebase.Icon = this.CreateMenuIcon("Icons.Rebase", ActionColor.Merge);
                 rebase.Click += (_, e) =>
                 {
                     if (repo.CanCreatePopup())
@@ -1380,7 +1380,7 @@ namespace SourceGit.Views
 
                 var interactiveRebase = new MenuItem();
                 interactiveRebase.Header = App.Text("BranchCM.InteractiveRebase.Manually", current.Name, name);
-                interactiveRebase.Icon = this.CreateMenuIcon("Icons.InteractiveRebase");
+                interactiveRebase.Icon = this.CreateMenuIcon("Icons.InteractiveRebase", ActionColor.Merge);
                 interactiveRebase.IsEnabled = !current.Head.Equals(branch.Head, StringComparison.Ordinal);
                 interactiveRebase.Click += async (_, e) =>
                 {
@@ -1430,7 +1430,7 @@ namespace SourceGit.Views
 
             var delete = new MenuItem();
             delete.Header = App.Text("BranchCM.Delete", name);
-            delete.Icon = this.CreateMenuIcon("Icons.Clear");
+            delete.Icon = this.CreateMenuIcon("Icons.Clear", ActionColor.Delete);
             delete.Tag = "Delete/Back";
             delete.Click += (_, e) =>
             {
@@ -1472,7 +1472,7 @@ namespace SourceGit.Views
                 // Clicking the upstream of current branch creates a PR for it, otherwise creates a PR from current branch into the clicked one.
                 var createPR = new MenuItem();
                 createPR.Header = isUpstreamOfHead ? App.Text("BranchCM.CreatePRForUpstream", name) : App.Text("BranchCM.CreatePR", head.Name, name);
-                createPR.Icon = this.CreateMenuIcon("Icons.CreatePR");
+                createPR.Icon = this.CreateMenuIcon("Icons.CreatePR", ActionColor.Push);
                 createPR.Click += (_, e) =>
                 {
                     if (repo.CanCreatePopup())

@@ -8,7 +8,7 @@
              x:DataType="vm:Cleanup">
   <StackPanel Orientation="Vertical" Margin="8,0">
     <StackPanel Orientation="Horizontal">
-      <Path Width="16" Height="16"
+      <Path Classes="action_delete" Width="16" Height="16"
             Data="{StaticResource Icons.Clean}"/>
 
       <TextBlock FontSize="18"

@@ -11,7 +11,7 @@
              x:DataType="vm:Rebase">
   <StackPanel Orientation="Vertical" Margin="8,0">
     <StackPanel Orientation="Horizontal">
-      <Path Width="16" Height="16"
+      <Path Classes="action_merge" Width="16" Height="16"
             Data="{StaticResource Icons.Rebase}"/>
 
       <TextBlock FontSize="18"
