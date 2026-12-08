@@ -91,5 +91,28 @@ namespace SourceGit.Commands
                 File.Delete(pathSpecFile);
             }
         }
+
+        /// <summary>
+        ///     Discard selected staged changes. Both the index and the worktree of these files are reset to HEAD,
+        ///     so files that are not in HEAD (added, or the target of a rename) are removed.
+        /// </summary>
+        public static async Task StagedChangesAsync(string repo, List<Models.Change> changes, Models.ICommandLog log)
+        {
+            var paths = new HashSet<string>();
+            foreach (var c in changes)
+            {
+                paths.Add(c.Path);
+                if (!string.IsNullOrEmpty(c.OriginalPath))
+                    paths.Add(c.OriginalPath);
+            }
+
+            if (paths.Count == 0)
+                return;
+
+            var pathSpecFile = Path.GetTempFileName();
+            await File.WriteAllLinesAsync(pathSpecFile, paths).ConfigureAwait(false);
+            await new Restore(repo, pathSpecFile, true).Use(log).ExecAsync().ConfigureAwait(false);
+            File.Delete(pathSpecFile);
+        }
     }
 }

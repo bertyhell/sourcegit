@@ -55,11 +55,12 @@ namespace SourceGit.ViewModels
             Mode = new DiscardAllMode();
         }
 
-        public Discard(Repository repo, List<Models.Change> changes, Models.Change next)
+        public Discard(Repository repo, List<Models.Change> changes, Models.Change next, bool isStaged = false)
         {
             _repo = repo;
             _changes = changes;
             _next = next;
+            _isStaged = isStaged;
 
             if (_changes == null)
                 Mode = new DiscardAllMode();
@@ -82,6 +83,10 @@ namespace SourceGit.ViewModels
                 await Commands.Discard.AllAsync(_repo.FullPath, all.IncludeModified, all.IncludeUntracked, all.IncludeIgnored, log);
                 _repo.ClearCommitMessage();
             }
+            else if (_isStaged)
+            {
+                await Commands.Discard.StagedChangesAsync(_repo.FullPath, _changes, log);
+            }
             else
             {
                 await Commands.Discard.ChangesAsync(_repo.FullPath, _changes, log);
@@ -92,7 +97,10 @@ namespace SourceGit.ViewModels
             var selection = new ChangeSelection(null);
             if (_next != null)
                 selection.Changes.Add(_next);
-            _repo.WorkingCopy.SelectedUnstaged = selection;
+            if (_isStaged)
+                _repo.WorkingCopy.SelectedStaged = selection;
+            else
+                _repo.WorkingCopy.SelectedUnstaged = selection;
             _repo.MarkWorkingCopyDirtyManually();
             return true;
         }
@@ -100,5 +108,6 @@ namespace SourceGit.ViewModels
         private readonly Repository _repo = null;
         private readonly List<Models.Change> _changes = null;
         private readonly Models.Change _next = null;
+        private readonly bool _isStaged = false;
     }
 }

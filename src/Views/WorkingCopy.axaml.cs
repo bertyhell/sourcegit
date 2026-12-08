@@ -172,6 +172,13 @@ namespace SourceGit.Views
                     StagedChangesView.TakeFocus();
                     e.Handled = true;
                 }
+                else if (e.Key is Key.Delete or Key.Back && !vm.UseAmend)
+                {
+                    var next = StagedChangesView.GetNextChangeWithoutSelection();
+                    vm.DiscardStaged(changes, next);
+                    FocusAfterPopupClosed(StagedChangesView);
+                    e.Handled = true;
+                }
                 else if (e.Key is Key.O && e.KeyModifiers == cmdKey && changes.Count == 1)
                 {
                     var change = changes[0];
@@ -1057,6 +1064,18 @@ namespace SourceGit.Views
                     e.Handled = true;
                 };
 
+                var discard = new MenuItem();
+                discard.Header = App.Text("FileCM.Discard");
+                discard.Icon = this.CreateMenuIcon("Icons.Undo");
+                discard.Tag = "Back/Delete";
+                discard.IsEnabled = !vm.UseAmend;
+                discard.Click += (_, e) =>
+                {
+                    var next = StagedChangesView.GetNextChangeWithoutSelection();
+                    vm.DiscardStaged(changes, next);
+                    e.Handled = true;
+                };
+
                 var stash = new MenuItem();
                 stash.Header = App.Text("FileCM.Stash");
                 stash.Icon = this.CreateMenuIcon("Icons.Stashes.Add");
@@ -1098,6 +1117,7 @@ namespace SourceGit.Views
                 };
 
                 menu.Items.Add(unstage);
+                menu.Items.Add(discard);
                 menu.Items.Add(stash);
                 menu.Items.Add(patch);
                 menu.Items.Add(new MenuItem() { Header = "-" });
@@ -1272,6 +1292,18 @@ namespace SourceGit.Views
                     e.Handled = true;
                 };
 
+                var discard = new MenuItem();
+                discard.Header = App.Text("FileCM.DiscardMulti", changes.Count);
+                discard.Icon = this.CreateMenuIcon("Icons.Undo");
+                discard.Tag = "Back/Delete";
+                discard.IsEnabled = !vm.UseAmend;
+                discard.Click += (_, e) =>
+                {
+                    var next = StagedChangesView.GetNextChangeWithoutSelection();
+                    vm.DiscardStaged(changes, next);
+                    e.Handled = true;
+                };
+
                 var stash = new MenuItem();
                 stash.Header = App.Text("FileCM.StashMulti", changes.Count);
                 stash.Icon = this.CreateMenuIcon("Icons.Stashes.Add");
@@ -1313,6 +1345,7 @@ namespace SourceGit.Views
                 };
 
                 menu.Items.Add(unstage);
+                menu.Items.Add(discard);
                 menu.Items.Add(stash);
                 menu.Items.Add(patch);
 

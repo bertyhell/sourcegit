@@ -478,6 +478,15 @@ namespace SourceGit.ViewModels
                 _repo.ShowPopup(new Discard(_repo, changes, next));
         }
 
+        public void DiscardStaged(List<Models.Change> changes, Models.Change next)
+        {
+            if (_useAmend)
+                return;
+
+            if (_repo.CanCreatePopup())
+                _repo.ShowPopup(new Discard(_repo, changes, next, true));
+        }
+
         public void ClearFilter()
         {
             Filter = string.Empty;
