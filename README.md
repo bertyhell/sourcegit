@@ -1,22 +1,80 @@
 > [!NOTE]
-> This is a fork of [SourceGit](https://github.com/sourcegit-scm/sourcegit) with these extra features:
->
-> - **`Avatars` commit graph style**: a resizable graph column with author avatars as nodes, rounded lines and lane colored rows, next to the commit message column with the branches/tags in front of the message ([sourcegit-scm/sourcegit#2779](https://github.com/sourcegit-scm/sourcegit/pull/2779))
-> - **Defaults for Fetch, Pull and Push**: one-click actions with saved default options, dropdowns for the option popups, and a spinner/checkmark under the buttons ([sourcegit-scm/sourcegit#2777](https://github.com/sourcegit-scm/sourcegit/pull/2777))
-> - **Create pull request dialog**: right-click a remote branch (in the branch tree or the commit graph) → *Create PR: current → branch...* to pick the target, prefill title/description from commits and PR templates, optionally push first, then open the prefilled create-PR page (GitHub, GitLab, Gitea, Forgejo/Codeberg, Bitbucket, Azure DevOps, Gitee) ([sourcegit-scm/sourcegit#2802](https://github.com/sourcegit-scm/sourcegit/pull/2802))
-> - **Drag a branch onto another branch**: in the branch trees or the commit graph, to compare, merge, rebase / interactive rebase or create a PR between them ([sourcegit-scm/sourcegit#2884](https://github.com/sourcegit-scm/sourcegit/pull/2884))
-> - **Better merge conflict editor**: pick individual lines (or drag across several) from Mine/Theirs, edit the result directly, collapse unchanged lines, wrap-around conflict navigation with `F7`/`Shift+F7`, and `RESOLVE ALL` to use Mine or Theirs for all unresolved conflicts ([sourcegit-scm/sourcegit#2815](https://github.com/sourcegit-scm/sourcegit/pull/2815))
-> - **Reflog viewer and `Undo Last Operation`** in the repository command palette ([sourcegit-scm/sourcegit#2875](https://github.com/sourcegit-scm/sourcegit/pull/2875))
-> - **Real progress of git operations**: determinate progress bar with percentage in running popups (fetch, pull, push, clone, ...) ([sourcegit-scm/sourcegit#2874](https://github.com/sourcegit-scm/sourcegit/pull/2874))
-> - **History columns**: `Reset Columns to Defaults`, column changes are saved immediately per repository, and the author column is capped to 40% of the list width ([sourcegit-scm/sourcegit#2841](https://github.com/sourcegit-scm/sourcegit/pull/2841))
-> - **Folder picker when adding a repository** by folder ([sourcegit-scm/sourcegit#2803](https://github.com/sourcegit-scm/sourcegit/pull/2803))
-> - **Keyboard improvements for local changes**: `Ctrl+Shift+D` opens a conflicted file in the external merge tool, and focus returns to the unstaged list after discarding changes
-> - **Notification when a repository is reloaded** because of many external changes (for example a checkout or rebase in a terminal)
-> - **Performance improvements** for large repositories: the commit graph is generated off the UI thread and only its visible part is rendered, the first page of history is shown while the rest is loading, superseded history queries are killed, inactive tabs are not refreshed, huge diffs are not loaded by default, local changes are queried with `git status --porcelain=v2 -z`, and writes into ignored directories no longer trigger a refresh ([sourcegit-scm/sourcegit#2863](https://github.com/sourcegit-scm/sourcegit/pull/2863), [#2864](https://github.com/sourcegit-scm/sourcegit/pull/2864), [#2865](https://github.com/sourcegit-scm/sourcegit/pull/2865), [#2866](https://github.com/sourcegit-scm/sourcegit/pull/2866), [#2869](https://github.com/sourcegit-scm/sourcegit/pull/2869), [#2870](https://github.com/sourcegit-scm/sourcegit/pull/2870), [#2871](https://github.com/sourcegit-scm/sourcegit/pull/2871), [#2872](https://github.com/sourcegit-scm/sourcegit/pull/2872), [#2873](https://github.com/sourcegit-scm/sourcegit/pull/2873))
->
-> ![Avatars commit graph style](./screenshots/commit_graph_avatars.png)
->
-> ![Drag a branch onto another branch](./screenshots/drag_branch_menu.png)
+> This is a fork of [SourceGit](https://github.com/sourcegit-org/sourcegit). It adds the features below on top of the upstream `develop` branch. Each one links to the pull request proposing it upstream. Downloads are on this fork's [Releases](https://github.com/bertyhell/sourcegit/releases/latest) page.
+
+## Fork features
+
+### `Avatars` commit graph style
+
+A "Commit Graph Style" option in *Preferences › Appearance* (Classic stays the default). It gives a resizable graph column with author avatars as nodes, rounded lines and lane-colored rows, next to the commit message column with the branches/tags in front of the message. ([sourcegit-org/sourcegit#2779](https://github.com/sourcegit-org/sourcegit/pull/2779))
+
+![Avatars commit graph style](./screenshots/commit_graph_avatars.png)
+
+### Drag a branch onto another branch
+
+Drag a branch in the branch trees or the commit graph onto another branch to compare, merge, rebase / interactive rebase or create a PR between them. ([sourcegit-org/sourcegit#2884](https://github.com/sourcegit-org/sourcegit/pull/2884))
+
+- **Merge** also works when the target is not the current branch: the target is checked out first. For a remote target, its local tracking branch is checked out (fast-forwarded when it is only behind), or created when there is none.
+- **Push and create PR**: when the dragged branch is not pushed yet, it is pushed first and the create-PR page opens afterwards.
+
+<img width="700" alt="Dragging a branch in the commit graph" src="./screenshots/drag_branch_graph.png" />
+
+<img width="700" alt="Actions between the dragged branch and the target" src="./screenshots/drag_branch_menu.png" />
+
+### Defaults for Fetch, Pull and Push
+
+One-click Fetch / Pull / Push with saved default options, dropdowns to open the option popups, and a spinner/checkmark under the buttons. ([sourcegit-org/sourcegit#2777](https://github.com/sourcegit-org/sourcegit/pull/2777))
+
+<img width="700" alt="Fetch, Pull and Push buttons with dropdowns" src="https://github.com/user-attachments/assets/ffc815c7-967a-4240-883b-4d481c29bd3c" />
+
+<img width="600" alt="Spinner and checkmark under the buttons" src="https://github.com/user-attachments/assets/58e70136-10a0-4fd6-9e86-d809fec64be3" />
+
+### Create pull request dialog
+
+Right-click a remote branch (in the branch tree or the commit graph) → *Create PR: current → branch...* to pick the target, prefill the title/description from the commits and PR templates, optionally push first, and then open the prefilled create-PR page (GitHub, GitLab, Gitea, Forgejo/Codeberg, Bitbucket, Azure DevOps, Gitee). ([sourcegit-org/sourcegit#2802](https://github.com/sourcegit-org/sourcegit/pull/2802))
+
+<img width="700" alt="Create pull request" src="https://github.com/user-attachments/assets/89ba6e61-51b5-4370-a8c9-e3968b473827" />
+
+<img width="500" alt="Create pull request dialog" src="https://github.com/user-attachments/assets/c4501804-9dae-4580-839a-41ced46aec8a" />
+
+### Better merge conflict editor
+
+Pick individual lines (or drag across several) from Mine/Theirs, edit the result directly, collapse unchanged lines, wrap-around conflict navigation with `F7`/`Shift+F7`, and `RESOLVE ALL` to use Mine or Theirs for all unresolved conflicts. ([sourcegit-org/sourcegit#2815](https://github.com/sourcegit-org/sourcegit/pull/2815))
+
+https://github.com/user-attachments/assets/833c3d3e-bebd-44d3-b63d-b4621bcb7947
+
+### Reflog viewer and `Undo Last Operation`
+
+Two new entries in the repository command palette: a searchable **Reflog** with "Reset current branch to here...", and **Undo Last Operation**, which opens the Reset popup for the previous HEAD. ([sourcegit-org/sourcegit#2875](https://github.com/sourcegit-org/sourcegit/pull/2875))
+
+<img width="400" alt="Reflog viewer" src="https://github.com/user-attachments/assets/664e778e-8d3b-4d4a-aef9-fc75baabf811" />
+
+### History columns
+
+`Reset Columns to Defaults`, column changes are saved immediately per repository, and the author column is capped to 40% of the list width. ([sourcegit-org/sourcegit#2841](https://github.com/sourcegit-org/sourcegit/pull/2841))
+
+<img width="700" alt="History columns menu with Reset Columns to Defaults" src="https://github.com/user-attachments/assets/69249ed4-80ea-43e5-b306-208cb4555bd2" />
+
+### Folder picker when adding a repository
+
+Adding a repository by folder opens the OS folder selection dialog right away. ([sourcegit-org/sourcegit#2803](https://github.com/sourcegit-org/sourcegit/pull/2803))
+
+<img width="700" alt="Folder picker when adding a repository" src="https://github.com/user-attachments/assets/4056db8f-a1d5-46ff-958e-ddf62a9c47de" />
+
+### Huge diffs are not loaded by default
+
+Diffs over 5 MB (lock files, minified bundles, ...) are not loaded, so the diff view does not freeze. A placeholder with a `SHOW ANYWAY` button loads that file's diff anyway. ([sourcegit-org/sourcegit#2869](https://github.com/sourcegit-org/sourcegit/pull/2869))
+
+<img width="700" alt="Placeholder instead of a huge diff" src="https://github.com/user-attachments/assets/e58072c7-3524-48c7-a0f5-1fddbed6814f" />
+
+### Other improvements
+
+- **Real progress of git operations**: a progress bar with percentage in running popups (fetch, pull, push, clone, ...) ([sourcegit-org/sourcegit#2874](https://github.com/sourcegit-org/sourcegit/pull/2874))
+- **Keyboard improvements for local changes**: `Ctrl+Shift+D` opens a conflicted file in the external merge tool, and focus returns to the unstaged list after discarding changes
+- **Notification when a repository is reloaded** because of many external changes (for example a checkout or rebase in a terminal)
+- **Performance improvements** for large repositories: the commit graph is generated off the UI thread and only its visible part is rendered, the first page of history is shown while the rest is loading, superseded history queries are killed, inactive tabs are not refreshed, and writes into ignored directories no longer trigger a refresh ([#2863](https://github.com/sourcegit-org/sourcegit/pull/2863), [#2864](https://github.com/sourcegit-org/sourcegit/pull/2864), [#2865](https://github.com/sourcegit-org/sourcegit/pull/2865), [#2866](https://github.com/sourcegit-org/sourcegit/pull/2866), [#2870](https://github.com/sourcegit-org/sourcegit/pull/2870), [#2873](https://github.com/sourcegit-org/sourcegit/pull/2873))
+
+---
+
 
 # SourceGit - Opensource Git GUI client.
 
