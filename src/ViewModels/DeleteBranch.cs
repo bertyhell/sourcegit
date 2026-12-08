@@ -79,6 +79,8 @@ namespace SourceGit.ViewModels
             using var lockWatcher = _repo.LockWatcher();
             ProgressDescription = "Deleting branch...";
 
+            var focusCandidates = _repo.GetCommitsAboveBranches([Target]);
+
             var log = _repo.CreateLog("Delete Branch");
             Use(log);
 
@@ -127,6 +129,10 @@ namespace SourceGit.ViewModels
             }
 
             log.Complete();
+
+            if (succ && focusCandidates != null)
+                _repo.NavigateToFirstExistingCommitDelayed(focusCandidates);
+
             _repo.MarkBranchesDirtyManually();
             return succ;
         }
