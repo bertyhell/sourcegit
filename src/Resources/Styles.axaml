@@ -995,6 +995,17 @@
     </Style>
   </Style>
 
+  <Style Selector="MenuItem.section_header">
+    <Setter Property="FontWeight" Value="Bold"/>
+    <Setter Property="IsHitTestVisible" Value="False"/>
+    <Setter Property="Focusable" Value="False"/>
+    <Setter Property="StaysOpenOnClick" Value="True"/>
+
+    <Style Selector="^:selected /template/ Border#PART_LayoutRoot">
+      <Setter Property="Background" Value="Transparent" />
+    </Style>
+  </Style>
+
   <Style Selector="ComboBox">
     <Style.Resources>
       <Thickness x:Key="ComboBoxDropdownBorderPadding">4,0</Thickness>

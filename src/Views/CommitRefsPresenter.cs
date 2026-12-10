@@ -4,6 +4,7 @@ using System.Globalization;
 
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Input;
 using Avalonia.Media;
 
 namespace SourceGit.Views
@@ -74,6 +75,7 @@ namespace SourceGit.Views
             public bool IsHead { get; set; } = false;
             public double Width { get; set; } = 0.0;
             public List<FormattedText> Remotes { get; set; } = [];
+            public List<Models.Decorator> RemoteDecorators { get; set; } = [];
         }
 
         public static readonly StyledProperty<FontFamily> FontFamilyProperty =
@@ -157,6 +159,34 @@ namespace SourceGit.Views
             set => SetValue(ShowTagsProperty, value);
         }
 
+        public static readonly StyledProperty<bool> HighlightOnHoverProperty =
+            AvaloniaProperty.Register<CommitRefsPresenter, bool>(nameof(HighlightOnHover));
+
+        /// <summary>
+        ///     Highlights the label under the pointer, so it reads as its own target (it has its own context menu).
+        /// </summary>
+        public bool HighlightOnHover
+        {
+            get => GetValue(HighlightOnHoverProperty);
+            set => SetValue(HighlightOnHoverProperty, value);
+        }
+
+        /// <summary>
+        ///     The label whose context menu is open. It stays highlighted until the menu closes.
+        /// </summary>
+        public Models.Decorator MenuOpenFor
+        {
+            get => _menuOpenFor;
+            set
+            {
+                if (_menuOpenFor == value)
+                    return;
+
+                _menuOpenFor = value;
+                InvalidateVisual();
+            }
+        }
+
         /// <summary>
         ///     Returns the decorator whose label contains `point`, or null when the point is between or outside labels.
         ///     Mirrors the label layout used by `Render` (1.5px start offset, 4px gap, 20px line height when wrapping).
@@ -189,6 +219,15 @@ namespace SourceGit.Views
         /// </summary>
         public Models.Decorator HitTestDecorator(Point point)
         {
+            return HitTestItem(point)?.Decorator;
+        }
+
+        /// <summary>
+        ///     Returns the label that contains `point`, or null when the point is between or outside labels.
+        ///     With compact branch names, the label also holds the remote branches drawn into it (`RemoteDecorators`).
+        /// </summary>
+        public RenderItem HitTestItem(Point point)
+        {
             var allowWrap = AllowWrap;
             var x = 1.5;
             var y = 0.5;
@@ -204,7 +243,7 @@ namespace SourceGit.Views
                 }
 
                 if (new Rect(x, y, item.Width, 16).Contains(point))
-                    return item.Decorator;
+                    return item;
 
                 x += item.Width + 4;
             }
@@ -234,6 +273,8 @@ namespace SourceGit.Views
             var dragSource = BranchDragDrop.Source;
             var dropTarget = BranchDragDrop.Target;
             var accent = dropTarget != null ? this.FindResource("Brush.Accent") as IBrush : null;
+            var hovered = dragSource == null ? _hovered : null;
+            var hoverBrush = hovered != null || _menuOpenFor != null ? this.FindResource("Brush.FG1") as IBrush : null;
 
             for (var i = 0; i < count; i++)
             {
@@ -299,6 +340,13 @@ namespace SourceGit.Views
                 using (context.PushTransform(Matrix.CreateTranslation(x + 3, y + 3)))
                     context.DrawGeometry(fg, null, icon);
 
+                if (hoverBrush != null && (item.Decorator == hovered || item.Decorator == _menuOpenFor))
+                {
+                    using (context.PushOpacity(.12))
+                        context.DrawRectangle(hoverBrush, null, entireRect);
+                    context.DrawRectangle(null, new Pen(item.Brush, 1.5), entireRect);
+                }
+
                 if (accent != null && BranchDragDrop.IsDecoratorOf(item.Decorator, dropTarget))
                 {
                     using (context.PushOpacity(.3))
@@ -328,7 +376,35 @@ namespace SourceGit.Views
         protected override void OnDataContextChanged(EventArgs e)
         {
             base.OnDataContextChanged(e);
+
+            // Rows are recycled while scrolling, which raises no `PointerExited`.
+            _hovered = null;
+            _menuOpenFor = null;
             InvalidateMeasure();
+        }
+
+        protected override void OnPointerMoved(PointerEventArgs e)
+        {
+            base.OnPointerMoved(e);
+
+            if (!HighlightOnHover)
+                return;
+
+            Models.Decorator hovered = null;
+            if (BranchDragDrop.Source == null)
+            {
+                var decorator = HitTestDecorator(e.GetPosition(this));
+                if (decorator is { Type: not Models.DecoratorType.CurrentCommitHead })
+                    hovered = decorator;
+            }
+
+            SetHovered(hovered);
+        }
+
+        protected override void OnPointerExited(PointerEventArgs e)
+        {
+            base.OnPointerExited(e);
+            SetHovered(null);
         }
 
         protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
@@ -437,6 +513,7 @@ namespace SourceGit.Views
                                 fg);
 
                             item.Remotes.Add(remote);
+                            item.RemoteDecorators.Add(test);
 
                             if (hasSingleRemote)
                                 item.Width += 18;
@@ -472,6 +549,17 @@ namespace SourceGit.Views
             return new Size(requiredWidth, requiredHeight);
         }
 
+        private void SetHovered(Models.Decorator decorator)
+        {
+            if (_hovered == decorator)
+                return;
+
+            _hovered = decorator;
+            InvalidateVisual();
+        }
+
         private List<RenderItem> _items = new List<RenderItem>();
+        private Models.Decorator _hovered = null;
+        private Models.Decorator _menuOpenFor = null;
     }
 }
