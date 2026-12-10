@@ -993,6 +993,23 @@ namespace SourceGit.Views
             if (repoView is not { DataContext: ViewModels.Repository repo })
                 return;
 
+            // A right-click on a branch or tag label opens that label's menu, whatever rows are selected.
+            if (e.Source is CommitRefsPresenter crp &&
+                crp.DataContext is Models.Commit labelCommit &&
+                e.TryGetPosition(crp, out var pos) &&
+                crp.HitTestItem(pos) is { } label)
+            {
+                var labelMenu = CreateContextMenuForLabel(repo, labelCommit, label);
+                if (labelMenu != null)
+                {
+                    crp.MenuOpenFor = label.Decorator;
+                    labelMenu.Closed += (_, _) => crp.MenuOpenFor = null;
+                    labelMenu.Open(CommitListContainer);
+                    e.Handled = true;
+                    return;
+                }
+            }
+
             var selected = CommitListContainer.SelectedItems;
             if (selected is not { Count: > 0 })
                 return;
@@ -1339,43 +1356,33 @@ namespace SourceGit.Views
                 return null;
 
             var menu = new ContextMenu();
-            var tags = new List<Models.Tag>();
             var isHead = commit.IsCurrentHead;
 
-            if (commit.HasDecorators)
+            // Branches and tags have their own menu on their label (see `CreateContextMenuForLabel`).
+            // Tag labels are not drawn when tags are hidden in the graph, so keep their actions here then.
+            if (commit.HasDecorators && !ViewModels.Preferences.Instance.ShowTagsInGraph)
             {
+                var hasTags = false;
                 foreach (var d in commit.Decorators)
                 {
-                    switch (d.Type)
-                    {
-                        case Models.DecoratorType.CurrentBranchHead:
-                            FillCurrentBranchMenu(menu, repo, current);
-                            break;
-                        case Models.DecoratorType.LocalBranchHead:
-                            var lb = repo.Branches.Find(x => x.IsLocal && d.Name.Equals(x.Name, StringComparison.Ordinal));
-                            FillOtherLocalBranchMenu(menu, repo, lb, current, commit.IsMerged);
-                            break;
-                        case Models.DecoratorType.RemoteBranchHead:
-                            var rb = repo.Branches.Find(x => !x.IsLocal && d.Name.Equals(x.FriendlyName, StringComparison.Ordinal));
-                            FillRemoteBranchMenu(menu, repo, rb, current, commit.IsMerged);
-                            break;
-                        case Models.DecoratorType.Tag:
-                            var t = repo.Tags.Find(x => d.Name.Equals(x.Name, StringComparison.Ordinal));
-                            if (t != null)
-                                tags.Add(t);
-                            break;
-                    }
+                    if (d.Type != Models.DecoratorType.Tag)
+                        continue;
+
+                    var tag = repo.Tags.Find(x => d.Name.Equals(x.Name, StringComparison.Ordinal));
+                    if (tag == null)
+                        continue;
+
+                    var submenu = new MenuItem();
+                    submenu.Header = tag.Name;
+                    submenu.Icon = this.CreateMenuIcon("Icons.Tag");
+                    submenu.MinWidth = 200;
+                    FillTagItems(submenu.Items, repo, tag, current);
+                    menu.Items.Add(submenu);
+                    hasTags = true;
                 }
 
-                if (menu.Items.Count > 0)
+                if (hasTags)
                     menu.Items.Add(new MenuItem() { Header = "-" });
-            }
-
-            if (tags.Count > 0)
-            {
-                foreach (var tag in tags)
-                    FillTagMenu(menu, repo, tag, current);
-                menu.Items.Add(new MenuItem() { Header = "-" });
             }
 
             var createBranch = new MenuItem();
@@ -1820,17 +1827,74 @@ namespace SourceGit.Views
             return menu;
         }
 
-        private void FillCurrentBranchMenu(ContextMenu menu, ViewModels.Repository repo, Models.Branch current)
+        private ContextMenu CreateContextMenuForLabel(ViewModels.Repository repo, Models.Commit commit, CommitRefsPresenter.RenderItem label)
         {
-            var submenu = new MenuItem();
-            submenu.Icon = this.CreateMenuIcon("Icons.Branch");
-            submenu.Header = current.Name;
+            var current = repo.CurrentBranch;
+            var decorator = label.Decorator;
+            if (current == null || decorator == null)
+                return null;
 
+            var menu = new ContextMenu();
+
+            if (decorator.Type == Models.DecoratorType.Tag)
+            {
+                var tag = repo.Tags.Find(x => decorator.Name.Equals(x.Name, StringComparison.Ordinal));
+                if (tag == null)
+                    return null;
+
+                FillTagItems(menu.Items, repo, tag, current);
+                return menu;
+            }
+
+            // With compact branch names, one label holds a local branch and its remote branches.
+            var branches = new List<Models.Branch>();
+            var main = BranchDragDrop.FindBranch(repo, decorator);
+            if (main != null)
+                branches.Add(main);
+
+            foreach (var remote in label.RemoteDecorators)
+            {
+                var b = BranchDragDrop.FindBranch(repo, remote);
+                if (b != null)
+                    branches.Add(b);
+            }
+
+            if (branches.Count == 0)
+                return null;
+
+            var withHeaders = branches.Count > 1;
+            foreach (var branch in branches)
+            {
+                if (menu.Items.Count > 0)
+                    menu.Items.Add(new MenuItem() { Header = "-" });
+
+                if (withHeaders)
+                {
+                    var header = new MenuItem();
+                    header.Classes.Add("section_header");
+                    header.Header = branch.IsLocal ? branch.Name : branch.FriendlyName;
+                    header.Icon = this.CreateMenuIcon(branch.IsLocal ? "Icons.Branch" : "Icons.Remote");
+                    menu.Items.Add(header);
+                }
+
+                if (branch.IsCurrent)
+                    FillCurrentBranchItems(menu.Items, repo, current);
+                else if (branch.IsLocal)
+                    FillLocalBranchItems(menu.Items, repo, branch, current, commit.IsMerged);
+                else
+                    FillRemoteBranchItems(menu.Items, repo, branch, current, commit.IsMerged);
+            }
+
+            return menu;
+        }
+
+        private void FillCurrentBranchItems(ItemCollection items, ViewModels.Repository repo, Models.Branch current)
+        {
             var visibility = new MenuItem();
             visibility.Classes.Add("filter_mode_switcher");
             visibility.Header = new ViewModels.FilterModeInGraph(repo, current);
-            submenu.Items.Add(visibility);
-            submenu.Items.Add(new MenuItem() { Header = "-" });
+            items.Add(visibility);
+            items.Add(new MenuItem() { Header = "-" });
 
             if (!string.IsNullOrEmpty(current.Upstream))
             {
@@ -1851,7 +1915,7 @@ namespace SourceGit.Views
 
                     e.Handled = true;
                 };
-                submenu.Items.Add(fastForward);
+                items.Add(fastForward);
 
                 var pull = new MenuItem();
                 pull.Header = App.Text("BranchCM.Pull", upstream);
@@ -1862,7 +1926,7 @@ namespace SourceGit.Views
                         repo.ShowPopup(new ViewModels.Pull(repo, null));
                     e.Handled = true;
                 };
-                submenu.Items.Add(pull);
+                items.Add(pull);
             }
 
             var push = new MenuItem();
@@ -1875,7 +1939,7 @@ namespace SourceGit.Views
                     repo.ShowPopup(new ViewModels.Push(repo, current));
                 e.Handled = true;
             };
-            submenu.Items.Add(push);
+            items.Add(push);
 
             var pin = new MenuItem();
             pin.Header = repo.IsBranchPinned(current)
@@ -1887,7 +1951,7 @@ namespace SourceGit.Views
                 repo.TogglePinBranch(current);
                 e.Handled = true;
             };
-            submenu.Items.Add(pin);
+            items.Add(pin);
 
             var rename = new MenuItem();
             rename.Header = App.Text("BranchCM.Rename", current.Name);
@@ -1898,8 +1962,8 @@ namespace SourceGit.Views
                     repo.ShowPopup(new ViewModels.RenameBranch(repo, current));
                 e.Handled = true;
             };
-            submenu.Items.Add(rename);
-            submenu.Items.Add(new MenuItem() { Header = "-" });
+            items.Add(rename);
+            items.Add(new MenuItem() { Header = "-" });
 
             var upstreamBranch = string.IsNullOrEmpty(current.Upstream) || current.IsUpstreamGone ? null : repo.Branches.Find(x => x.FullName.Equals(current.Upstream, StringComparison.Ordinal));
             if (ViewModels.CreatePullRequest.CanCreateForUpstream(repo, upstreamBranch))
@@ -1913,8 +1977,8 @@ namespace SourceGit.Views
                         repo.ShowPopup(new ViewModels.CreatePullRequest(repo, current, null));
                     e.Handled = true;
                 };
-                submenu.Items.Add(createPR);
-                submenu.Items.Add(new MenuItem() { Header = "-" });
+                items.Add(createPR);
+                items.Add(new MenuItem() { Header = "-" });
             }
 
             if (!repo.IsBare)
@@ -1931,8 +1995,8 @@ namespace SourceGit.Views
                             repo.ShowPopup(new ViewModels.GitFlowFinish(repo, current, type));
                         e.Handled = true;
                     };
-                    submenu.Items.Add(finish);
-                    submenu.Items.Add(new MenuItem() { Header = "-" });
+                    items.Add(finish);
+                    items.Add(new MenuItem() { Header = "-" });
                 }
             }
 
@@ -1944,22 +2008,16 @@ namespace SourceGit.Views
                 await this.CopyTextAsync(current.Name);
                 e.Handled = true;
             };
-            submenu.Items.Add(copy);
-
-            menu.Items.Add(submenu);
+            items.Add(copy);
         }
 
-        private void FillOtherLocalBranchMenu(ContextMenu menu, ViewModels.Repository repo, Models.Branch branch, Models.Branch current, bool merged)
+        private void FillLocalBranchItems(ItemCollection items, ViewModels.Repository repo, Models.Branch branch, Models.Branch current, bool merged)
         {
-            var submenu = new MenuItem();
-            submenu.Icon = this.CreateMenuIcon("Icons.Branch");
-            submenu.Header = branch.Name;
-
             var visibility = new MenuItem();
             visibility.Classes.Add("filter_mode_switcher");
             visibility.Header = new ViewModels.FilterModeInGraph(repo, branch);
-            submenu.Items.Add(visibility);
-            submenu.Items.Add(new MenuItem() { Header = "-" });
+            items.Add(visibility);
+            items.Add(new MenuItem() { Header = "-" });
 
             if (!repo.IsBare)
             {
@@ -1975,7 +2033,7 @@ namespace SourceGit.Views
                         await repo.CheckoutBranchAsync(branch);
                         e.Handled = true;
                     };
-                    submenu.Items.Add(checkout);
+                    items.Add(checkout);
 
                     var checkoutAsWorktree = new MenuItem();
                     checkoutAsWorktree.Header = App.Text("BranchCM.CheckoutAsWorktree", branch.Name);
@@ -1987,7 +2045,7 @@ namespace SourceGit.Views
 
                         e.Handled = true;
                     };
-                    submenu.Items.Add(checkoutAsWorktree);
+                    items.Add(checkoutAsWorktree);
                 }
                 else
                 {
@@ -1999,7 +2057,7 @@ namespace SourceGit.Views
                         await repo.CheckoutBranchAsync(branch);
                         e.Handled = true;
                     };
-                    submenu.Items.Add(checkout);
+                    items.Add(checkout);
                 }
 
                 var merge = new MenuItem();
@@ -2012,7 +2070,7 @@ namespace SourceGit.Views
                         repo.ShowPopup(new ViewModels.Merge(repo, branch, current.Name, false));
                     e.Handled = true;
                 };
-                submenu.Items.Add(merge);
+                items.Add(merge);
             }
             else
             {
@@ -2024,7 +2082,7 @@ namespace SourceGit.Views
                     await repo.CheckoutBranchAsync(branch);
                     e.Handled = true;
                 };
-                submenu.Items.Add(checkout);
+                items.Add(checkout);
             }
 
             var push = new MenuItem();
@@ -2037,7 +2095,7 @@ namespace SourceGit.Views
                     repo.ShowPopup(new ViewModels.Push(repo, branch));
                 e.Handled = true;
             };
-            submenu.Items.Add(push);
+            items.Add(push);
 
             var pin = new MenuItem();
             pin.Header = repo.IsBranchPinned(branch)
@@ -2049,7 +2107,7 @@ namespace SourceGit.Views
                 repo.TogglePinBranch(branch);
                 e.Handled = true;
             };
-            submenu.Items.Add(pin);
+            items.Add(pin);
 
             var rename = new MenuItem();
             rename.Header = App.Text("BranchCM.Rename", branch.Name);
@@ -2060,7 +2118,7 @@ namespace SourceGit.Views
                     repo.ShowPopup(new ViewModels.RenameBranch(repo, branch));
                 e.Handled = true;
             };
-            submenu.Items.Add(rename);
+            items.Add(rename);
 
             var delete = new MenuItem();
             delete.Header = App.Text("BranchCM.Delete", branch.Name);
@@ -2071,8 +2129,8 @@ namespace SourceGit.Views
                     repo.ShowPopup(new ViewModels.DeleteBranch(repo, branch));
                 e.Handled = true;
             };
-            submenu.Items.Add(delete);
-            submenu.Items.Add(new MenuItem() { Header = "-" });
+            items.Add(delete);
+            items.Add(new MenuItem() { Header = "-" });
 
             if (!repo.IsBare)
             {
@@ -2088,8 +2146,8 @@ namespace SourceGit.Views
                             repo.ShowPopup(new ViewModels.GitFlowFinish(repo, branch, type));
                         e.Handled = true;
                     };
-                    submenu.Items.Add(finish);
-                    submenu.Items.Add(new MenuItem() { Header = "-" });
+                    items.Add(finish);
+                    items.Add(new MenuItem() { Header = "-" });
                 }
             }
 
@@ -2102,8 +2160,8 @@ namespace SourceGit.Views
                 e.Handled = true;
             };
 
-            submenu.Items.Add(compare);
-            submenu.Items.Add(new MenuItem() { Header = "-" });
+            items.Add(compare);
+            items.Add(new MenuItem() { Header = "-" });
 
             var copy = new MenuItem();
             copy.Header = App.Text("BranchCM.CopyName");
@@ -2113,27 +2171,21 @@ namespace SourceGit.Views
                 await this.CopyTextAsync(branch.Name);
                 e.Handled = true;
             };
-            submenu.Items.Add(copy);
-
-            menu.Items.Add(submenu);
+            items.Add(copy);
         }
 
-        private void FillRemoteBranchMenu(ContextMenu menu, ViewModels.Repository repo, Models.Branch branch, Models.Branch current, bool merged)
+        private void FillRemoteBranchItems(ItemCollection items, ViewModels.Repository repo, Models.Branch branch, Models.Branch current, bool merged)
         {
             if (branch == null)
                 return;
 
             var name = branch.FriendlyName;
 
-            var submenu = new MenuItem();
-            submenu.Icon = this.CreateMenuIcon("Icons.Branch");
-            submenu.Header = name;
-
             var visibility = new MenuItem();
             visibility.Classes.Add("filter_mode_switcher");
             visibility.Header = new ViewModels.FilterModeInGraph(repo, branch);
-            submenu.Items.Add(visibility);
-            submenu.Items.Add(new MenuItem() { Header = "-" });
+            items.Add(visibility);
+            items.Add(new MenuItem() { Header = "-" });
 
             var checkout = new MenuItem();
             checkout.Header = App.Text("BranchCM.Checkout", name);
@@ -2144,7 +2196,7 @@ namespace SourceGit.Views
                 await repo.CheckoutBranchAsync(branch);
                 e.Handled = true;
             };
-            submenu.Items.Add(checkout);
+            items.Add(checkout);
 
             var checkoutAsWorktree = new MenuItem();
             checkoutAsWorktree.Header = App.Text("BranchCM.CheckoutAsWorktree", name);
@@ -2155,7 +2207,7 @@ namespace SourceGit.Views
                     repo.ShowPopup(new ViewModels.CheckoutRemoteBranchAsWorktree(repo, branch));
                 e.Handled = true;
             };
-            submenu.Items.Add(checkoutAsWorktree);
+            items.Add(checkoutAsWorktree);
 
             var merge = new MenuItem();
             merge.Header = App.Text("BranchCM.Merge", name, current.Name);
@@ -2167,7 +2219,7 @@ namespace SourceGit.Views
                     repo.ShowPopup(new ViewModels.Merge(repo, branch, current.Name, false));
                 e.Handled = true;
             };
-            submenu.Items.Add(merge);
+            items.Add(merge);
 
             var delete = new MenuItem();
             delete.Header = App.Text("BranchCM.Delete", name);
@@ -2178,8 +2230,8 @@ namespace SourceGit.Views
                     repo.ShowPopup(new ViewModels.DeleteBranch(repo, branch));
                 e.Handled = true;
             };
-            submenu.Items.Add(delete);
-            submenu.Items.Add(new MenuItem() { Header = "-" });
+            items.Add(delete);
+            items.Add(new MenuItem() { Header = "-" });
 
             var compare = new MenuItem();
             compare.Header = App.Text("BranchCM.CompareWithSpecial", current.Name);
@@ -2190,8 +2242,8 @@ namespace SourceGit.Views
                 e.Handled = true;
             };
 
-            submenu.Items.Add(compare);
-            submenu.Items.Add(new MenuItem() { Header = "-" });
+            items.Add(compare);
+            items.Add(new MenuItem() { Header = "-" });
 
             if (ViewModels.CreatePullRequest.CanCreateInto(repo, current, branch, out var isUpstreamOfHead))
             {
@@ -2204,8 +2256,8 @@ namespace SourceGit.Views
                         repo.ShowPopup(new ViewModels.CreatePullRequest(repo, current, isUpstreamOfHead ? null : branch));
                     e.Handled = true;
                 };
-                submenu.Items.Add(createPR);
-                submenu.Items.Add(new MenuItem() { Header = "-" });
+                items.Add(createPR);
+                items.Add(new MenuItem() { Header = "-" });
             }
 
             var copy = new MenuItem();
@@ -2216,23 +2268,16 @@ namespace SourceGit.Views
                 await this.CopyTextAsync(name);
                 e.Handled = true;
             };
-            submenu.Items.Add(copy);
-
-            menu.Items.Add(submenu);
+            items.Add(copy);
         }
 
-        private void FillTagMenu(ContextMenu menu, ViewModels.Repository repo, Models.Tag tag, Models.Branch current)
+        private void FillTagItems(ItemCollection items, ViewModels.Repository repo, Models.Tag tag, Models.Branch current)
         {
-            var submenu = new MenuItem();
-            submenu.Header = tag.Name;
-            submenu.Icon = this.CreateMenuIcon("Icons.Tag");
-            submenu.MinWidth = 200;
-
             var visibility = new MenuItem();
             visibility.Classes.Add("filter_mode_switcher");
             visibility.Header = new ViewModels.FilterModeInGraph(repo, tag);
-            submenu.Items.Add(visibility);
-            submenu.Items.Add(new MenuItem() { Header = "-" });
+            items.Add(visibility);
+            items.Add(new MenuItem() { Header = "-" });
 
             var push = new MenuItem();
             push.Header = App.Text("TagCM.Push", tag.Name);
@@ -2244,7 +2289,7 @@ namespace SourceGit.Views
                     repo.ShowPopup(new ViewModels.PushTag(repo, tag));
                 e.Handled = true;
             };
-            submenu.Items.Add(push);
+            items.Add(push);
 
             var delete = new MenuItem();
             delete.Header = App.Text("TagCM.Delete", tag.Name);
@@ -2255,8 +2300,8 @@ namespace SourceGit.Views
                     repo.ShowPopup(new ViewModels.DeleteTag(repo, tag));
                 e.Handled = true;
             };
-            submenu.Items.Add(delete);
-            submenu.Items.Add(new MenuItem() { Header = "-" });
+            items.Add(delete);
+            items.Add(new MenuItem() { Header = "-" });
 
             var compare = new MenuItem();
             compare.Header = App.Text("BranchCM.CompareWithSpecial", current.Name);
@@ -2267,8 +2312,8 @@ namespace SourceGit.Views
                 e.Handled = true;
             };
 
-            submenu.Items.Add(compare);
-            submenu.Items.Add(new MenuItem() { Header = "-" });
+            items.Add(compare);
+            items.Add(new MenuItem() { Header = "-" });
 
             var copy = new MenuItem();
             copy.Header = App.Text("TagCM.CopyName");
@@ -2278,9 +2323,7 @@ namespace SourceGit.Views
                 await this.CopyTextAsync(tag.Name);
                 e.Handled = true;
             };
-            submenu.Items.Add(copy);
-
-            menu.Items.Add(submenu);
+            items.Add(copy);
         }
 
         private async Task InteractiveRebaseWithPrefillActionAsync(ViewModels.Repository repo, Models.Commit target, Models.InteractiveRebaseAction action)

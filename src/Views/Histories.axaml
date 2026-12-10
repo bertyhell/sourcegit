@@ -208,7 +208,8 @@
                                            VerticalAlignment="Center"
                                            UseGraphColor="{Binding IsHighlightedInGraph, Mode=OneWay}"
                                            UseCompactBranchNames="{Binding Source={x:Static vm:Preferences.Instance}, Path=UseCompactBranchNamesInGraph}"
-                                           HasSingleRemote="{Binding $parent[v:Histories].HasSingleRemote}"/>
+                                           HasSingleRemote="{Binding $parent[v:Histories].HasSingleRemote}"
+                                           HighlightOnHover="True"/>
 
                     <v:CommitSubjectPresenter Grid.Column="3"
                                               Height="26"
