@@ -235,6 +235,12 @@ namespace SourceGit.ViewModels
             set => SetProperty(ref _showTagsInGraph, value);
         }
 
+        public bool CompactContextMenus
+        {
+            get => _compactContextMenus;
+            set => SetProperty(ref _compactContextMenus, value);
+        }
+
         public bool UseCompactBranchNamesInGraph
         {
             get => _useCompactBranchNamesInGraph;
@@ -510,10 +516,34 @@ namespace SourceGit.ViewModels
             set;
         } = [];
 
+        public Dictionary<string, Models.MenuActionUsage> ContextMenuUsage
+        {
+            get;
+            set;
+        } = new();
+
         public double LastCheckUpdateTime
         {
             get => _lastCheckUpdateTime;
             set => SetProperty(ref _lastCheckUpdateTime, value);
+        }
+
+        public void RecordContextMenuUsage(string key)
+        {
+            if (!ContextMenuUsage.TryGetValue(key, out var usage))
+            {
+                usage = new Models.MenuActionUsage();
+                ContextMenuUsage[key] = usage;
+            }
+
+            usage.Count++;
+            usage.LastUsed = DateTime.Now;
+        }
+
+        public void ResetContextMenuUsage()
+        {
+            ContextMenuUsage.Clear();
+            Save();
         }
 
         public void SetCanModify()
@@ -864,6 +894,7 @@ namespace SourceGit.ViewModels
         private string _ignoreUpdateTag = string.Empty;
 
         private bool _showTagsInGraph = true;
+        private bool _compactContextMenus = true;
         private bool _useTwoColumnsLayoutInHistories = false;
         private bool _displayTimeAsPeriodInHistories = false;
         private bool _useSideBySideDiff = false;

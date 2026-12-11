@@ -782,11 +782,12 @@ namespace SourceGit.Views
 
         private ContextMenu CreateContextMenuForLocalBranch(ViewModels.Repository repo, Models.Branch branch)
         {
+            var kind = Models.ContextMenuUsage.BranchKind(branch);
             var current = repo.CurrentBranch;
             var menu = new ContextMenu();
             var upstream = !string.IsNullOrEmpty(branch.Upstream) ? repo.Branches.Find(x => x.FullName.Equals(branch.Upstream, StringComparison.Ordinal)) : null;
 
-            var push = new MenuItem();
+            var push = new MenuItem().Track(kind, "Push");
             push.Header = App.Text("BranchCM.Push", branch.Name);
             push.Icon = this.CreateMenuIcon("Icons.Push", ActionColor.Push);
             push.IsEnabled = repo.Remotes.Count > 0;
@@ -803,7 +804,7 @@ namespace SourceGit.Views
                 {
                     if (upstream != null)
                     {
-                        var fastForward = new MenuItem();
+                        var fastForward = new MenuItem().Track(kind, "FastForward");
                         fastForward.Header = App.Text("BranchCM.FastForward", upstream.FriendlyName);
                         fastForward.Icon = this.CreateMenuIcon("Icons.FastForward", ActionColor.Pull);
                         fastForward.IsEnabled = branch.Ahead.Count == 0 && branch.Behind.Count > 0;
@@ -814,7 +815,7 @@ namespace SourceGit.Views
                             e.Handled = true;
                         };
 
-                        var pull = new MenuItem();
+                        var pull = new MenuItem().Track(kind, "Pull");
                         pull.Header = App.Text("BranchCM.Pull", upstream.FriendlyName);
                         pull.Icon = this.CreateMenuIcon("Icons.Pull", ActionColor.Pull);
                         pull.Click += (_, e) =>
@@ -836,7 +837,7 @@ namespace SourceGit.Views
                 var type = repo.GetGitFlowType(branch);
                 if (type != Models.GitFlowBranchType.None)
                 {
-                    var finish = new MenuItem();
+                    var finish = new MenuItem().Track(kind, "GitFlowFinish");
                     finish.Header = App.Text("BranchCM.Finish", branch.Name);
                     finish.Icon = this.CreateMenuIcon("Icons.GitFlow.Finish", ActionColor.Merge);
                     finish.IsEnabled = !repo.IsBare;
@@ -852,7 +853,7 @@ namespace SourceGit.Views
 
                 if (upstream != null)
                 {
-                    var compareWithUpstream = new MenuItem();
+                    var compareWithUpstream = new MenuItem().Track(kind, "CompareWithUpstream");
                     compareWithUpstream.Header = App.Text("BranchCM.CompareWithSpecial", upstream.FriendlyName);
                     compareWithUpstream.Icon = this.CreateMenuIcon("Icons.Compare");
                     compareWithUpstream.Click += (_, _) =>
@@ -862,7 +863,7 @@ namespace SourceGit.Views
                     menu.Items.Add(compareWithUpstream);
                 }
 
-                var compareWith = new MenuItem();
+                var compareWith = new MenuItem().Track(kind, "CompareWith");
                 compareWith.Header = App.Text("BranchCM.CompareWith");
                 compareWith.Icon = this.CreateMenuIcon("Icons.Compare");
                 compareWith.Click += (_, _) =>
@@ -875,7 +876,7 @@ namespace SourceGit.Views
             {
                 var hasNoWorktree = string.IsNullOrEmpty(branch.WorktreePath);
 
-                var checkout = new MenuItem();
+                var checkout = new MenuItem().Track(kind, "Checkout");
                 checkout.Header = App.Text(hasNoWorktree ? "BranchCM.Checkout" : "BranchCM.SwitchToWorktree", branch.Name);
                 checkout.Icon = this.CreateMenuIcon("Icons.Check");
                 checkout.IsEnabled = !repo.IsBare || !hasNoWorktree;
@@ -888,7 +889,7 @@ namespace SourceGit.Views
 
                 if (hasNoWorktree)
                 {
-                    var checkoutAsWorktree = new MenuItem();
+                    var checkoutAsWorktree = new MenuItem().Track(kind, "CheckoutAsWorktree");
                     checkoutAsWorktree.Header = App.Text("BranchCM.CheckoutAsWorktree", branch.Name);
                     checkoutAsWorktree.Icon = this.CreateMenuIcon("Icons.Worktree.Add");
                     checkoutAsWorktree.Click += (_, e) =>
@@ -904,7 +905,7 @@ namespace SourceGit.Views
 
                 if (upstream != null && hasNoWorktree)
                 {
-                    var fastForward = new MenuItem();
+                    var fastForward = new MenuItem().Track(kind, "FastForward");
                     fastForward.Header = App.Text("BranchCM.FastForward", upstream.FriendlyName);
                     fastForward.Icon = this.CreateMenuIcon("Icons.FastForward", ActionColor.Pull);
                     fastForward.IsEnabled = branch.Ahead.Count == 0 && branch.Behind.Count > 0;
@@ -916,7 +917,7 @@ namespace SourceGit.Views
                     };
                     menu.Items.Add(fastForward);
 
-                    var fetchInto = new MenuItem();
+                    var fetchInto = new MenuItem().Track(kind, "FetchInto");
                     fetchInto.Header = App.Text("BranchCM.FetchInto", upstream.FriendlyName, branch.Name);
                     fetchInto.Icon = this.CreateMenuIcon("Icons.Fetch", ActionColor.Fetch);
                     fetchInto.IsEnabled = branch.Ahead.Count == 0;
@@ -935,7 +936,7 @@ namespace SourceGit.Views
 
                 if (!repo.IsBare)
                 {
-                    var merge = new MenuItem();
+                    var merge = new MenuItem().Track(kind, "Merge");
                     merge.Header = App.Text("BranchCM.Merge", branch.Name, current.Name);
                     merge.Icon = this.CreateMenuIcon("Icons.Merge", ActionColor.Merge);
                     merge.Click += (_, e) =>
@@ -945,7 +946,7 @@ namespace SourceGit.Views
                         e.Handled = true;
                     };
 
-                    var rebase = new MenuItem();
+                    var rebase = new MenuItem().Track(kind, "Rebase");
                     rebase.Header = App.Text("BranchCM.Rebase", current.Name, branch.Name);
                     rebase.Icon = this.CreateMenuIcon("Icons.Rebase", ActionColor.Merge);
                     rebase.Click += (_, e) =>
@@ -955,7 +956,7 @@ namespace SourceGit.Views
                         e.Handled = true;
                     };
 
-                    var interactiveRebase = new MenuItem();
+                    var interactiveRebase = new MenuItem().Track(kind, "InteractiveRebase");
                     interactiveRebase.Header = App.Text("BranchCM.InteractiveRebase.Manually", current.Name, branch.Name);
                     interactiveRebase.Icon = this.CreateMenuIcon("Icons.InteractiveRebase", ActionColor.Merge);
                     interactiveRebase.IsEnabled = !current.Head.Equals(branch.Head, StringComparison.Ordinal);
@@ -974,7 +975,7 @@ namespace SourceGit.Views
                     var type = repo.GetGitFlowType(branch);
                     if (type != Models.GitFlowBranchType.None)
                     {
-                        var finish = new MenuItem();
+                        var finish = new MenuItem().Track(kind, "GitFlowFinish");
                         finish.Header = App.Text("BranchCM.Finish", branch.Name);
                         finish.Icon = this.CreateMenuIcon("Icons.GitFlow.Finish", ActionColor.Merge);
                         finish.IsEnabled = !repo.IsBare || !hasNoWorktree;
@@ -994,7 +995,7 @@ namespace SourceGit.Views
                     var selectedCommit = repo.GetSelectedCommitInHistory();
                     if (selectedCommit != null && !selectedCommit.SHA.Equals(branch.Head, StringComparison.Ordinal))
                     {
-                        var move = new MenuItem();
+                        var move = new MenuItem().Track(kind, "ResetToSelectedCommit");
                         move.Header = App.Text("BranchCM.ResetToSelectedCommit", branch.Name, selectedCommit.SHA.Substring(0, 10));
                         move.Icon = this.CreateMenuIcon("Icons.Reset", ActionColor.Delete);
                         move.Click += (_, e) =>
@@ -1010,7 +1011,7 @@ namespace SourceGit.Views
 
                 menu.Items.Add(new MenuItem() { Header = "-" });
 
-                var compareWithCurrent = new MenuItem();
+                var compareWithCurrent = new MenuItem().Track(kind, "CompareWithHead");
                 compareWithCurrent.Header = App.Text("BranchCM.CompareWithHead");
                 compareWithCurrent.Icon = this.CreateMenuIcon("Icons.Compare");
                 compareWithCurrent.Click += (_, _) =>
@@ -1021,7 +1022,7 @@ namespace SourceGit.Views
 
                 if (upstream != null)
                 {
-                    var compareWithUpstream = new MenuItem();
+                    var compareWithUpstream = new MenuItem().Track(kind, "CompareWithUpstream");
                     compareWithUpstream.Header = App.Text("BranchCM.CompareWithSpecial", upstream.FriendlyName);
                     compareWithUpstream.Icon = this.CreateMenuIcon("Icons.Compare");
                     compareWithUpstream.Click += (_, _) =>
@@ -1031,7 +1032,7 @@ namespace SourceGit.Views
                     menu.Items.Add(compareWithUpstream);
                 }
 
-                var compareWith = new MenuItem();
+                var compareWith = new MenuItem().Track(kind, "CompareWith");
                 compareWith.Header = App.Text("BranchCM.CompareWith");
                 compareWith.Icon = this.CreateMenuIcon("Icons.Compare");
                 compareWith.Click += (_, _) =>
@@ -1043,7 +1044,7 @@ namespace SourceGit.Views
 
             if (!branch.IsDetachedHead)
             {
-                var pin = new MenuItem();
+                var pin = new MenuItem().Track(kind, "Pin");
                 pin.Header = repo.IsBranchPinned(branch)
                     ? App.Text("BranchCM.Unpin", branch.Name)
                     : App.Text("BranchCM.Pin", branch.Name);
@@ -1054,7 +1055,7 @@ namespace SourceGit.Views
                     e.Handled = true;
                 };
 
-                var editDescription = new MenuItem();
+                var editDescription = new MenuItem().Track(kind, "EditDescription");
                 editDescription.Header = App.Text("BranchCM.EditDescription", branch.Name);
                 editDescription.Icon = this.CreateMenuIcon("Icons.Edit");
                 editDescription.Click += async (_, e) =>
@@ -1065,7 +1066,7 @@ namespace SourceGit.Views
                     e.Handled = true;
                 };
 
-                var rename = new MenuItem();
+                var rename = new MenuItem().Track(kind, "Rename");
                 rename.Header = App.Text("BranchCM.Rename", branch.Name);
                 rename.Icon = this.CreateMenuIcon("Icons.Rename");
                 rename.Tag = "F2";
@@ -1076,7 +1077,7 @@ namespace SourceGit.Views
                     e.Handled = true;
                 };
 
-                var delete = new MenuItem();
+                var delete = new MenuItem().Track(kind, "Delete");
                 delete.Header = App.Text("BranchCM.Delete", branch.Name);
                 delete.Icon = this.CreateMenuIcon("Icons.Clear", ActionColor.Delete);
                 delete.Tag = "Delete/Back";
@@ -1095,7 +1096,7 @@ namespace SourceGit.Views
                 menu.Items.Add(delete);
             }
 
-            var createBranch = new MenuItem();
+            var createBranch = new MenuItem().Track(kind, "CreateBranch");
             createBranch.Icon = this.CreateMenuIcon("Icons.Branch.Add");
             createBranch.Header = App.Text("CreateBranch");
             createBranch.Click += (_, e) =>
@@ -1105,7 +1106,7 @@ namespace SourceGit.Views
                 e.Handled = true;
             };
 
-            var createTag = new MenuItem();
+            var createTag = new MenuItem().Track(kind, "CreateTag");
             createTag.Icon = this.CreateMenuIcon("Icons.Tag.Add");
             createTag.Header = App.Text("CreateTag");
             createTag.Click += (_, e) =>
@@ -1121,7 +1122,7 @@ namespace SourceGit.Views
 
             if (ViewModels.CreatePullRequest.CanCreateForUpstream(repo, upstream))
             {
-                var createPR = new MenuItem();
+                var createPR = new MenuItem().Track(kind, "CreatePR");
                 createPR.Header = App.Text("BranchCM.CreatePRForUpstream", upstream.FriendlyName);
                 createPR.Icon = this.CreateMenuIcon("Icons.CreatePR", ActionColor.Push);
                 createPR.Click += (_, e) =>
@@ -1147,7 +1148,7 @@ namespace SourceGit.Views
 
                 if (remoteBranches.Count > 0)
                 {
-                    var tracking = new MenuItem();
+                    var tracking = new MenuItem().Track(kind, "Tracking");
                     tracking.Header = App.Text("BranchCM.Tracking");
                     tracking.Icon = this.CreateMenuIcon("Icons.Track");
                     tracking.Click += (_, e) =>
@@ -1166,7 +1167,7 @@ namespace SourceGit.Views
                             ? branch.Upstream.Substring("refs/remotes/".Length)
                             : branch.Upstream);
 
-                    var unsetUpstream = new MenuItem();
+                    var unsetUpstream = new MenuItem().Track(kind, "UnsetUpstream");
                     unsetUpstream.Header = App.Text("BranchCM.UnsetUpstream", upstreamName);
                     unsetUpstream.Icon = this.CreateMenuIcon("Icons.Undo");
                     unsetUpstream.Click += async (_, e) =>
@@ -1184,7 +1185,7 @@ namespace SourceGit.Views
                 }
             }
 
-            var archive = new MenuItem();
+            var archive = new MenuItem().Track(kind, "Archive");
             archive.Icon = this.CreateMenuIcon("Icons.Archive");
             archive.Header = App.Text("Archive");
             archive.Click += (_, e) =>
@@ -1196,7 +1197,7 @@ namespace SourceGit.Views
             menu.Items.Add(archive);
             menu.Items.Add(new MenuItem() { Header = "-" });
 
-            var copy = new MenuItem();
+            var copy = new MenuItem().Track(kind, "CopyName");
             copy.Header = App.Text("BranchCM.CopyName");
             copy.Icon = this.CreateMenuIcon("Icons.Copy");
             copy.Tag = OperatingSystem.IsMacOS() ? "⌘+C" : "Ctrl+C";
@@ -1207,6 +1208,7 @@ namespace SourceGit.Views
             };
             menu.Items.Add(copy);
 
+            menu.Compact(this);
             return menu;
         }
 
@@ -1319,10 +1321,11 @@ namespace SourceGit.Views
 
         public ContextMenu CreateContextMenuForRemoteBranch(ViewModels.Repository repo, Models.Branch branch)
         {
+            var kind = Models.ContextMenuUsage.RemoteBranch;
             var menu = new ContextMenu();
             var name = branch.FriendlyName;
 
-            var checkout = new MenuItem();
+            var checkout = new MenuItem().Track(kind, "Checkout");
             checkout.Header = App.Text("BranchCM.Checkout", name);
             checkout.Icon = this.CreateMenuIcon("Icons.Check");
             checkout.IsEnabled = !repo.IsBare;
@@ -1333,7 +1336,7 @@ namespace SourceGit.Views
             };
             menu.Items.Add(checkout);
 
-            var checkoutAsWorktree = new MenuItem();
+            var checkoutAsWorktree = new MenuItem().Track(kind, "CheckoutAsWorktree");
             checkoutAsWorktree.Header = App.Text("BranchCM.CheckoutAsWorktree", name);
             checkoutAsWorktree.Icon = this.CreateMenuIcon("Icons.Worktree.Add");
             checkoutAsWorktree.Click += (_, e) =>
@@ -1348,7 +1351,7 @@ namespace SourceGit.Views
 
             if (repo.CurrentBranch is { } current)
             {
-                var pull = new MenuItem();
+                var pull = new MenuItem().Track(kind, "PullInto");
                 pull.Header = App.Text("BranchCM.PullInto", name, current.Name);
                 pull.Icon = this.CreateMenuIcon("Icons.Pull", ActionColor.Pull);
                 pull.Click += (_, e) =>
@@ -1358,7 +1361,7 @@ namespace SourceGit.Views
                     e.Handled = true;
                 };
 
-                var merge = new MenuItem();
+                var merge = new MenuItem().Track(kind, "Merge");
                 merge.Header = App.Text("BranchCM.Merge", name, current.Name);
                 merge.Icon = this.CreateMenuIcon("Icons.Merge", ActionColor.Merge);
                 merge.Click += (_, e) =>
@@ -1368,7 +1371,7 @@ namespace SourceGit.Views
                     e.Handled = true;
                 };
 
-                var rebase = new MenuItem();
+                var rebase = new MenuItem().Track(kind, "Rebase");
                 rebase.Header = App.Text("BranchCM.Rebase", current.Name, name);
                 rebase.Icon = this.CreateMenuIcon("Icons.Rebase", ActionColor.Merge);
                 rebase.Click += (_, e) =>
@@ -1378,7 +1381,7 @@ namespace SourceGit.Views
                     e.Handled = true;
                 };
 
-                var interactiveRebase = new MenuItem();
+                var interactiveRebase = new MenuItem().Track(kind, "InteractiveRebase");
                 interactiveRebase.Header = App.Text("BranchCM.InteractiveRebase.Manually", current.Name, name);
                 interactiveRebase.Icon = this.CreateMenuIcon("Icons.InteractiveRebase", ActionColor.Merge);
                 interactiveRebase.IsEnabled = !current.Head.Equals(branch.Head, StringComparison.Ordinal);
@@ -1389,7 +1392,7 @@ namespace SourceGit.Views
                     e.Handled = true;
                 };
 
-                var compareWithHead = new MenuItem();
+                var compareWithHead = new MenuItem().Track(kind, "CompareWithHead");
                 compareWithHead.Header = App.Text("BranchCM.CompareWithHead");
                 compareWithHead.Icon = this.CreateMenuIcon("Icons.Compare");
                 compareWithHead.Click += (_, _) =>
@@ -1397,7 +1400,7 @@ namespace SourceGit.Views
                     this.ShowWindow(new ViewModels.Compare(repo, branch, current));
                 };
 
-                var compareWith = new MenuItem();
+                var compareWith = new MenuItem().Track(kind, "CompareWith");
                 compareWith.Header = App.Text("BranchCM.CompareWith");
                 compareWith.Icon = this.CreateMenuIcon("Icons.Compare");
                 compareWith.Click += (_, _) =>
@@ -1417,7 +1420,7 @@ namespace SourceGit.Views
 
             menu.Items.Add(new MenuItem() { Header = "-" });
 
-            var editDescription = new MenuItem();
+            var editDescription = new MenuItem().Track(kind, "EditDescription");
             editDescription.Header = App.Text("BranchCM.EditDescription", branch.Name);
             editDescription.Icon = this.CreateMenuIcon("Icons.Edit");
             editDescription.Click += async (_, e) =>
@@ -1428,7 +1431,7 @@ namespace SourceGit.Views
                 e.Handled = true;
             };
 
-            var delete = new MenuItem();
+            var delete = new MenuItem().Track(kind, "Delete");
             delete.Header = App.Text("BranchCM.Delete", name);
             delete.Icon = this.CreateMenuIcon("Icons.Clear", ActionColor.Delete);
             delete.Tag = "Delete/Back";
@@ -1443,7 +1446,7 @@ namespace SourceGit.Views
             menu.Items.Add(delete);
             menu.Items.Add(new MenuItem() { Header = "-" });
 
-            var createBranch = new MenuItem();
+            var createBranch = new MenuItem().Track(kind, "CreateBranch");
             createBranch.Icon = this.CreateMenuIcon("Icons.Branch.Add");
             createBranch.Header = App.Text("CreateBranch");
             createBranch.Click += (_, e) =>
@@ -1453,7 +1456,7 @@ namespace SourceGit.Views
                 e.Handled = true;
             };
 
-            var createTag = new MenuItem();
+            var createTag = new MenuItem().Track(kind, "CreateTag");
             createTag.Icon = this.CreateMenuIcon("Icons.Tag.Add");
             createTag.Header = App.Text("CreateTag");
             createTag.Click += (_, e) =>
@@ -1470,7 +1473,7 @@ namespace SourceGit.Views
             if (ViewModels.CreatePullRequest.CanCreateInto(repo, head, branch, out var isUpstreamOfHead))
             {
                 // Clicking the upstream of current branch creates a PR for it, otherwise creates a PR from current branch into the clicked one.
-                var createPR = new MenuItem();
+                var createPR = new MenuItem().Track(kind, "CreatePR");
                 createPR.Header = isUpstreamOfHead ? App.Text("BranchCM.CreatePRForUpstream", name) : App.Text("BranchCM.CreatePR", head.Name, name);
                 createPR.Icon = this.CreateMenuIcon("Icons.CreatePR", ActionColor.Push);
                 createPR.Click += (_, e) =>
@@ -1485,7 +1488,7 @@ namespace SourceGit.Views
 
             menu.Items.Add(new MenuItem() { Header = "-" });
 
-            var archive = new MenuItem();
+            var archive = new MenuItem().Track(kind, "Archive");
             archive.Icon = this.CreateMenuIcon("Icons.Archive");
             archive.Header = App.Text("Archive");
             archive.Click += (_, e) =>
@@ -1495,7 +1498,7 @@ namespace SourceGit.Views
                 e.Handled = true;
             };
 
-            var copy = new MenuItem();
+            var copy = new MenuItem().Track(kind, "CopyName");
             copy.Header = App.Text("BranchCM.CopyName");
             copy.Icon = this.CreateMenuIcon("Icons.Copy");
             copy.Tag = OperatingSystem.IsMacOS() ? "⌘+C" : "Ctrl+C";
@@ -1509,16 +1512,18 @@ namespace SourceGit.Views
             menu.Items.Add(new MenuItem() { Header = "-" });
             TryToAddCustomActionsToBranchContextMenu(repo, menu, branch);
             menu.Items.Add(copy);
+            menu.Compact(this);
             return menu;
         }
 
         private void TryToAddCustomActionsToBranchContextMenu(ViewModels.Repository repo, ContextMenu menu, Models.Branch branch)
         {
+            var kind = Models.ContextMenuUsage.BranchKind(branch);
             var actions = repo.GetCustomActions(Models.CustomActionScope.Branch);
             if (actions.Count == 0)
                 return;
 
-            var custom = new MenuItem();
+            var custom = new MenuItem().Track(kind, "CustomAction");
             custom.Header = App.Text("BranchCM.CustomAction");
             custom.Icon = this.CreateMenuIcon("Icons.Action");
 
