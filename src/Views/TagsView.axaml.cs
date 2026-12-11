@@ -232,7 +232,7 @@ namespace SourceGit.Views
                 var tag = selected[0];
                 var menu = new ContextMenu();
 
-                var createBranch = new MenuItem();
+                var createBranch = new MenuItem().Track(Models.ContextMenuUsage.Tag, "CreateBranch");
                 createBranch.Icon = this.CreateMenuIcon("Icons.Branch.Add");
                 createBranch.Header = App.Text("CreateBranch");
                 createBranch.Click += (_, ev) =>
@@ -245,7 +245,7 @@ namespace SourceGit.Views
 
                 if (repo.CurrentBranch != null && !tag.SHA.Equals(repo.CurrentBranch.Head, StringComparison.Ordinal))
                 {
-                    var checkoutCommit = new MenuItem();
+                    var checkoutCommit = new MenuItem().Track(Models.ContextMenuUsage.Tag, "Checkout");
                     checkoutCommit.Header = App.Text("TagCM.Checkout");
                     checkoutCommit.Icon = this.CreateMenuIcon("Icons.Detached");
                     checkoutCommit.Click += (_, e) =>
@@ -258,7 +258,7 @@ namespace SourceGit.Views
                     menu.Items.Add(checkoutCommit);
                 }
 
-                var pushTag = new MenuItem();
+                var pushTag = new MenuItem().Track(Models.ContextMenuUsage.Tag, "Push");
                 pushTag.Header = App.Text("TagCM.Push", tag.Name);
                 pushTag.Icon = this.CreateMenuIcon("Icons.Push", ActionColor.Push);
                 pushTag.IsEnabled = repo.Remotes.Count > 0;
@@ -273,7 +273,7 @@ namespace SourceGit.Views
 
                 if (repo.CurrentBranch is { IsDetachedHead: false } current)
                 {
-                    var mergeTag = new MenuItem();
+                    var mergeTag = new MenuItem().Track(Models.ContextMenuUsage.Tag, "Merge");
                     mergeTag.Header = App.Text("TagCM.Merge", tag.Name, current.Name);
                     mergeTag.Icon = this.CreateMenuIcon("Icons.Merge", ActionColor.Merge);
                     mergeTag.Click += (_, ev) =>
@@ -285,7 +285,7 @@ namespace SourceGit.Views
                     menu.Items.Add(mergeTag);
                 }
 
-                var deleteTag = new MenuItem();
+                var deleteTag = new MenuItem().Track(Models.ContextMenuUsage.Tag, "Delete");
                 deleteTag.Header = App.Text("TagCM.Delete", tag.Name);
                 deleteTag.Icon = this.CreateMenuIcon("Icons.Clear", ActionColor.Delete);
                 deleteTag.Click += (_, ev) =>
@@ -297,7 +297,7 @@ namespace SourceGit.Views
                 menu.Items.Add(deleteTag);
                 menu.Items.Add(new MenuItem() { Header = "-" });
 
-                var compareWithHead = new MenuItem();
+                var compareWithHead = new MenuItem().Track(Models.ContextMenuUsage.Tag, "CompareWithHead");
                 compareWithHead.Header = App.Text("TagCM.CompareWithHead");
                 compareWithHead.Icon = this.CreateMenuIcon("Icons.Compare");
                 compareWithHead.Click += (_, _) =>
@@ -305,7 +305,7 @@ namespace SourceGit.Views
                     this.ShowWindow(new ViewModels.Compare(repo, tag, repo.CurrentBranch));
                 };
 
-                var compareWith = new MenuItem();
+                var compareWith = new MenuItem().Track(Models.ContextMenuUsage.Tag, "CompareWith");
                 compareWith.Header = App.Text("TagCM.CompareWith");
                 compareWith.Icon = this.CreateMenuIcon("Icons.Compare");
                 compareWith.Click += (_, _) =>
@@ -316,7 +316,7 @@ namespace SourceGit.Views
                 menu.Items.Add(compareWith);
                 menu.Items.Add(new MenuItem() { Header = "-" });
 
-                var archive = new MenuItem();
+                var archive = new MenuItem().Track(Models.ContextMenuUsage.Tag, "Archive");
                 archive.Icon = this.CreateMenuIcon("Icons.Archive");
                 archive.Header = App.Text("Archive");
                 archive.Click += (_, ev) =>
@@ -331,7 +331,7 @@ namespace SourceGit.Views
                 var actions = repo.GetCustomActions(Models.CustomActionScope.Tag);
                 if (actions.Count > 0)
                 {
-                    var custom = new MenuItem();
+                    var custom = new MenuItem().Track(Models.ContextMenuUsage.Tag, "CustomAction");
                     custom.Header = App.Text("TagCM.CustomAction");
                     custom.Icon = this.CreateMenuIcon("Icons.Action");
 
@@ -354,7 +354,7 @@ namespace SourceGit.Views
                     menu.Items.Add(new MenuItem() { Header = "-" });
                 }
 
-                var copy = new MenuItem();
+                var copy = new MenuItem().Track(Models.ContextMenuUsage.Tag, "Copy");
                 copy.Header = App.Text("Copy");
                 copy.Icon = this.CreateMenuIcon("Icons.Copy");
 
@@ -394,6 +394,7 @@ namespace SourceGit.Views
                 }
 
                 menu.Items.Add(copy);
+                menu.Compact(this);
                 menu.Open(listBox);
             }
             else if (selected.Count > 0)

@@ -504,6 +504,12 @@ namespace SourceGit.Views
             }
         }
 
+        private void OnResetContextMenuUsage(object sender, RoutedEventArgs e)
+        {
+            ViewModels.Preferences.Instance.ResetContextMenuUsage();
+            e.Handled = true;
+        }
+
         private void OnAddCustomAction(object sender, RoutedEventArgs e)
         {
             var action = new Models.CustomAction() { Name = "Unnamed Action (Global)" };

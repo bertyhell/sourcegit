@@ -47,7 +47,7 @@
           <TabItem.Header>
             <TextBlock Classes="tab_header" Text="{DynamicResource Text.Preferences.General}"/>
           </TabItem.Header>
-          <Grid Margin="8" RowDefinitions="32,32,32,32,32,32,32,32,32,32,32,32,32,Auto" ColumnDefinitions="Auto,*">
+          <Grid Margin="8" RowDefinitions="32,32,32,32,32,32,32,32,32,32,32,32,32,Auto,32" ColumnDefinitions="Auto,*">
             <TextBlock Grid.Row="0" Grid.Column="0"
                        Text="{DynamicResource Text.Preferences.General.Locale}"
                        HorizontalAlignment="Right"
@@ -191,6 +191,16 @@
                       Height="32"
                       Content="{DynamicResource Text.Preferences.General.CheckRepositoryStatusOnWelcome}"
                       IsChecked="{Binding CheckRepositoryStatusOnWelcome, Mode=TwoWay}"/>
+
+            <StackPanel Grid.Row="14" Grid.Column="1" Orientation="Horizontal">
+              <CheckBox Height="32"
+                        Content="{DynamicResource Text.Preferences.General.CompactContextMenus}"
+                        IsChecked="{Binding CompactContextMenus, Mode=TwoWay}"/>
+              <Button Margin="12,0,0,0" Classes="flat" Height="24"
+                      VerticalAlignment="Center"
+                      Content="{DynamicResource Text.Preferences.General.ResetContextMenuUsage}"
+                      Click="OnResetContextMenuUsage"/>
+            </StackPanel>
           </Grid>
         </TabItem>
 
