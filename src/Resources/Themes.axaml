@@ -38,6 +38,7 @@
       <Color x:Key="Color.Action.Fetch">#FF1A7F37</Color>
       <Color x:Key="Color.Action.Pull">#FFD9730D</Color>
       <Color x:Key="Color.Action.Push">#FF0969DA</Color>
+      <Color x:Key="Color.Action.Create">#FF1A7F37</Color>
     </ResourceDictionary>
 
     <ResourceDictionary x:Key="Dark">
@@ -77,6 +78,7 @@
       <Color x:Key="Color.Action.Fetch">#FF3FB950</Color>
       <Color x:Key="Color.Action.Pull">#FFF0883E</Color>
       <Color x:Key="Color.Action.Push">#FF58A6FF</Color>
+      <Color x:Key="Color.Action.Create">#FF3FB950</Color>
     </ResourceDictionary>
   </ResourceDictionary.ThemeDictionaries>
 
@@ -118,4 +120,5 @@
   <SolidColorBrush x:Key="Brush.Action.Fetch" Color="{DynamicResource Color.Action.Fetch}"/>
   <SolidColorBrush x:Key="Brush.Action.Pull" Color="{DynamicResource Color.Action.Pull}"/>
   <SolidColorBrush x:Key="Brush.Action.Push" Color="{DynamicResource Color.Action.Push}"/>
+  <SolidColorBrush x:Key="Brush.Action.Create" Color="{DynamicResource Color.Action.Create}"/>
 </ResourceDictionary>

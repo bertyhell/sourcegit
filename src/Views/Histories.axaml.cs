@@ -1387,7 +1387,7 @@ namespace SourceGit.Views
             }
 
             var createBranch = new MenuItem().Track(kind, "CreateBranch");
-            createBranch.Icon = this.CreateMenuIcon("Icons.Branch.Add");
+            createBranch.Icon = this.CreateMenuIcon("Icons.Branch.Add", ActionColor.Create);
             createBranch.Header = App.Text("CreateBranch");
             createBranch.Tag = OperatingSystem.IsMacOS() ? "⌘+⇧+B" : "Ctrl+Shift+B";
             createBranch.Click += (_, e) =>
@@ -1520,7 +1520,7 @@ namespace SourceGit.Views
                 {
                     var checkoutCommit = new MenuItem().Track(kind, "Checkout");
                     checkoutCommit.Header = App.Text("CommitCM.Checkout");
-                    checkoutCommit.Icon = this.CreateMenuIcon("Icons.Detached");
+                    checkoutCommit.Icon = this.CreateMenuIcon("Icons.Detached", ActionColor.Pull);
                     checkoutCommit.Click += (_, e) =>
                     {
                         if (repo.CanCreatePopup())
@@ -2033,7 +2033,7 @@ namespace SourceGit.Views
                 {
                     var checkout = new MenuItem().Track(kind, "Checkout");
                     checkout.Header = App.Text("BranchCM.Checkout", branch.Name);
-                    checkout.Icon = this.CreateMenuIcon("Icons.Check");
+                    checkout.Icon = this.CreateMenuIcon("Icons.Check", ActionColor.Pull);
                     checkout.Click += async (_, e) =>
                     {
                         await repo.CheckoutBranchAsync(branch);
@@ -2057,7 +2057,7 @@ namespace SourceGit.Views
                 {
                     var checkout = new MenuItem().Track(kind, "Checkout");
                     checkout.Header = App.Text("BranchCM.SwitchToWorktree", branch.Name);
-                    checkout.Icon = this.CreateMenuIcon("Icons.Check");
+                    checkout.Icon = this.CreateMenuIcon("Icons.Check", ActionColor.Pull);
                     checkout.Click += async (_, e) =>
                     {
                         await repo.CheckoutBranchAsync(branch);
@@ -2082,7 +2082,7 @@ namespace SourceGit.Views
             {
                 var checkout = new MenuItem().Track(kind, "Checkout");
                 checkout.Header = App.Text("BranchCM.SwitchToWorktree", branch.Name);
-                checkout.Icon = this.CreateMenuIcon("Icons.Check");
+                checkout.Icon = this.CreateMenuIcon("Icons.Check", ActionColor.Pull);
                 checkout.Click += async (_, e) =>
                 {
                     await repo.CheckoutBranchAsync(branch);
@@ -2196,7 +2196,7 @@ namespace SourceGit.Views
 
             var checkout = new MenuItem().Track(kind, "Checkout");
             checkout.Header = App.Text("BranchCM.Checkout", name);
-            checkout.Icon = this.CreateMenuIcon("Icons.Check");
+            checkout.Icon = this.CreateMenuIcon("Icons.Check", ActionColor.Pull);
             checkout.IsEnabled = !repo.IsBare;
             checkout.Click += async (_, e) =>
             {

@@ -233,7 +233,7 @@ namespace SourceGit.Views
                 var menu = new ContextMenu();
 
                 var createBranch = new MenuItem().Track(Models.ContextMenuUsage.Tag, "CreateBranch");
-                createBranch.Icon = this.CreateMenuIcon("Icons.Branch.Add");
+                createBranch.Icon = this.CreateMenuIcon("Icons.Branch.Add", ActionColor.Create);
                 createBranch.Header = App.Text("CreateBranch");
                 createBranch.Click += (_, ev) =>
                 {
@@ -247,7 +247,7 @@ namespace SourceGit.Views
                 {
                     var checkoutCommit = new MenuItem().Track(Models.ContextMenuUsage.Tag, "Checkout");
                     checkoutCommit.Header = App.Text("TagCM.Checkout");
-                    checkoutCommit.Icon = this.CreateMenuIcon("Icons.Detached");
+                    checkoutCommit.Icon = this.CreateMenuIcon("Icons.Detached", ActionColor.Pull);
                     checkoutCommit.Click += (_, e) =>
                     {
                         if (repo.CanCreatePopup())

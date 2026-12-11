@@ -12,5 +12,6 @@ namespace SourceGit.Views
         Fetch,
         Pull,
         Push,
+        Create,
     }
 }

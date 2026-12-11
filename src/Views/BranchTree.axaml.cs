@@ -878,7 +878,7 @@ namespace SourceGit.Views
 
                 var checkout = new MenuItem().Track(kind, "Checkout");
                 checkout.Header = App.Text(hasNoWorktree ? "BranchCM.Checkout" : "BranchCM.SwitchToWorktree", branch.Name);
-                checkout.Icon = this.CreateMenuIcon("Icons.Check");
+                checkout.Icon = this.CreateMenuIcon("Icons.Check", ActionColor.Pull);
                 checkout.IsEnabled = !repo.IsBare || !hasNoWorktree;
                 checkout.Click += async (_, e) =>
                 {
@@ -1097,7 +1097,7 @@ namespace SourceGit.Views
             }
 
             var createBranch = new MenuItem().Track(kind, "CreateBranch");
-            createBranch.Icon = this.CreateMenuIcon("Icons.Branch.Add");
+            createBranch.Icon = this.CreateMenuIcon("Icons.Branch.Add", ActionColor.Create);
             createBranch.Header = App.Text("CreateBranch");
             createBranch.Click += (_, e) =>
             {
@@ -1327,7 +1327,7 @@ namespace SourceGit.Views
 
             var checkout = new MenuItem().Track(kind, "Checkout");
             checkout.Header = App.Text("BranchCM.Checkout", name);
-            checkout.Icon = this.CreateMenuIcon("Icons.Check");
+            checkout.Icon = this.CreateMenuIcon("Icons.Check", ActionColor.Pull);
             checkout.IsEnabled = !repo.IsBare;
             checkout.Click += async (_, e) =>
             {
@@ -1447,7 +1447,7 @@ namespace SourceGit.Views
             menu.Items.Add(new MenuItem() { Header = "-" });
 
             var createBranch = new MenuItem().Track(kind, "CreateBranch");
-            createBranch.Icon = this.CreateMenuIcon("Icons.Branch.Add");
+            createBranch.Icon = this.CreateMenuIcon("Icons.Branch.Add", ActionColor.Create);
             createBranch.Header = App.Text("CreateBranch");
             createBranch.Click += (_, e) =>
             {

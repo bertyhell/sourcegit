@@ -80,6 +80,7 @@ namespace SourceGit.Views
             "action_fetch",
             "action_pull",
             "action_push",
+            "action_create",
         ];
 
         public static void ShowWindow(this Control control, object data)

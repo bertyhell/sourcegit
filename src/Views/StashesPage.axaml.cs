@@ -61,7 +61,7 @@ namespace SourceGit.Views
 
                 var branch = new MenuItem();
                 branch.Header = App.Text("StashCM.Branch");
-                branch.Icon = this.CreateMenuIcon("Icons.Branch.Add");
+                branch.Icon = this.CreateMenuIcon("Icons.Branch.Add", ActionColor.Create);
                 branch.Click += (_, ev) =>
                 {
                     vm.CheckoutBranch(stash);

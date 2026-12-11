@@ -456,6 +456,9 @@
   <Style Selector="Path.action_push">
     <Setter Property="Fill" Value="{DynamicResource Brush.Action.Push}"/>
   </Style>
+  <Style Selector="Path.action_create">
+    <Setter Property="Fill" Value="{DynamicResource Brush.Action.Create}"/>
+  </Style>
   <Style Selector="Path[IsVisible=True].rotating">
     <Setter Property="Opacity" Value="0"/>
     <Setter Property="Data" Value="{StaticResource Icons.Loading}"/>
