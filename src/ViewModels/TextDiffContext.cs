@@ -53,6 +53,82 @@ namespace SourceGit.ViewModels
             set => SetProperty(ref _selectedChunk, value);
         }
 
+        public bool CanCheckLines => _option.IsLocalChange;
+
+        public int CheckedLineCount => _checkedLines.Count;
+
+        public HashSet<int> CheckedLines => _checkedLines;
+
+        public bool IsLineChecked(Models.TextDiffLine line)
+        {
+            return _checkedLines.Count > 0 && _checkedLines.Contains(IndexOfLine(line));
+        }
+
+        public void SetLinesChecked(IEnumerable<Models.TextDiffLine> lines, bool isChecked)
+        {
+            var changed = false;
+            foreach (var line in lines)
+            {
+                if (line.Type != Models.TextDiffLineType.Added && line.Type != Models.TextDiffLineType.Deleted)
+                    continue;
+
+                var idx = IndexOfLine(line);
+                if (idx < 0)
+                    continue;
+
+                changed |= isChecked ? _checkedLines.Add(idx) : _checkedLines.Remove(idx);
+            }
+
+            if (changed)
+            {
+                SelectedChunk = null;
+                OnPropertyChanged(nameof(CheckedLineCount));
+            }
+        }
+
+        public void SetHunkChecked(Models.TextDiffLine indicator, bool isChecked)
+        {
+            var (start, end) = GetHunkRange(indicator);
+            if (start < 0)
+                return;
+
+            SetLinesChecked(_data.Lines.GetRange(start, end - start + 1), isChecked);
+        }
+
+        public bool? GetHunkCheckState(Models.TextDiffLine indicator)
+        {
+            var (start, end) = GetHunkRange(indicator);
+            if (start < 0)
+                return false;
+
+            var total = 0;
+            var isChecked = 0;
+            for (var i = start; i <= end; i++)
+            {
+                var type = _data.Lines[i].Type;
+                if (type != Models.TextDiffLineType.Added && type != Models.TextDiffLineType.Deleted)
+                    continue;
+
+                total++;
+                if (_checkedLines.Contains(i))
+                    isChecked++;
+            }
+
+            if (isChecked == 0)
+                return false;
+
+            return isChecked == total ? true : null;
+        }
+
+        public void ClearCheckedLines()
+        {
+            if (_checkedLines.Count == 0)
+                return;
+
+            _checkedLines.Clear();
+            OnPropertyChanged(nameof(CheckedLineCount));
+        }
+
         public (int, int) FindRangeByIndex(List<Models.TextDiffLine> lines, int lineIdx)
         {
             var startIdx = -1;
@@ -130,6 +206,10 @@ namespace SourceGit.ViewModels
 
         protected void TryKeepPrevState(TextDiffContext prev, List<Models.TextDiffLine> lines)
         {
+            // Switching between combined and side-by-side mode keeps the checked lines.
+            if (prev != null && ReferenceEquals(prev._data, _data))
+                _checkedLines.UnionWith(prev._checkedLines);
+
             var fastTest = prev != null &&
                 prev._option.IsUnstaged == _option.IsUnstaged &&
                 prev._option.Path.Equals(_option.Path, StringComparison.Ordinal) &&
@@ -154,6 +234,31 @@ namespace SourceGit.ViewModels
             _blockNavigation = new BlockNavigation(lines, prev._blockNavigation.GetCurrentBlockIndex());
         }
 
+        private int IndexOfLine(Models.TextDiffLine line)
+        {
+            if (_lineIndices == null)
+            {
+                _lineIndices = new Dictionary<Models.TextDiffLine, int>(_data.Lines.Count);
+                for (var i = 0; i < _data.Lines.Count; i++)
+                    _lineIndices[_data.Lines[i]] = i;
+            }
+
+            return _lineIndices.GetValueOrDefault(line, -1);
+        }
+
+        private (int, int) GetHunkRange(Models.TextDiffLine indicator)
+        {
+            var start = IndexOfLine(indicator);
+            if (start < 0 || indicator.Type != Models.TextDiffLineType.Indicator)
+                return (-1, -1);
+
+            var end = start;
+            while (end + 1 < _data.Lines.Count && _data.Lines[end + 1].Type != Models.TextDiffLineType.Indicator)
+                end++;
+
+            return (start, end);
+        }
+
         protected Models.DiffOption _option = null;
         protected Models.TextDiff _data = null;
         protected Vector _scrollOffset = Vector.Zero;
@@ -161,6 +266,8 @@ namespace SourceGit.ViewModels
 
         private TextLineRange _displayRange = null;
         private TextDiffSelectedChunk _selectedChunk = null;
+        private HashSet<int> _checkedLines = [];
+        private Dictionary<Models.TextDiffLine, int> _lineIndices = null;
     }
 
     public class CombinedTextDiff : TextDiffContext
