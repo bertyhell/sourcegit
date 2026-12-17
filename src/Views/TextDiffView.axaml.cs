@@ -119,6 +119,232 @@ namespace SourceGit.Views
             private readonly bool _isOld;
         }
 
+        public class LineCheckMargin : AbstractMargin
+        {
+            public LineCheckMargin()
+            {
+                Margin = new Thickness(4, 0, 0, 0);
+                Cursor = new Cursor(StandardCursorType.Hand);
+                ClipToBounds = true;
+                IsVisible = false;
+            }
+
+            public override void Render(DrawingContext context)
+            {
+                // Transparent background so that the whole margin receives pointer events.
+                context.DrawRectangle(Brushes.Transparent, null, new Rect(Bounds.Size));
+
+                var presenter = this.FindAncestorOfType<ThemedTextDiffPresenter>();
+                if (presenter == null || _ctx == null)
+                    return;
+
+                var lines = presenter.GetLines();
+                var view = TextView;
+                if (view is not { VisualLinesValid: true })
+                    return;
+
+                var accent = this.FindResource("SystemAccentColor") is Color c ? c : Colors.DodgerBlue;
+                var accentBrush = new SolidColorBrush(accent);
+                var borderPen = new Pen(Brushes.Gray);
+                var checkPen = new Pen(Brushes.White, 1.5);
+
+                foreach (var line in view.VisualLines)
+                {
+                    if (line.IsDisposed || line.FirstDocumentLine == null || line.FirstDocumentLine.IsDeleted)
+                        continue;
+
+                    var index = line.FirstDocumentLine.LineNumber;
+                    if (index > lines.Count)
+                        break;
+
+                    var info = lines[index - 1];
+                    if (!IsCheckable(presenter, info))
+                        continue;
+
+                    bool? state = info.Type == Models.TextDiffLineType.Indicator ?
+                        _ctx.GetHunkCheckState(info) :
+                        _ctx.IsLineChecked(info);
+
+                    var y = line.GetTextLineVisualYPosition(line.TextLines[0], VisualYPosition.LineMiddle) - view.VerticalOffset;
+                    var rect = new Rect(0, Math.Round(y) - 6, 12, 12);
+
+                    if (state == false)
+                    {
+                        context.DrawRectangle(null, borderPen, rect, 2, 2);
+                    }
+                    else if (state == true)
+                    {
+                        context.DrawRectangle(accentBrush, null, rect, 2, 2);
+                        context.DrawLine(checkPen, new Point(rect.X + 2.5, rect.Y + 6), new Point(rect.X + 5, rect.Y + 8.5));
+                        context.DrawLine(checkPen, new Point(rect.X + 5, rect.Y + 8.5), new Point(rect.X + 9.5, rect.Y + 3.5));
+                    }
+                    else
+                    {
+                        context.DrawRectangle(accentBrush, null, rect, 2, 2);
+                        context.DrawLine(checkPen, new Point(rect.X + 3, rect.Center.Y), new Point(rect.Right - 3, rect.Center.Y));
+                    }
+                }
+            }
+
+            protected override Size MeasureOverride(Size availableSize)
+            {
+                return new Size(14, 0);
+            }
+
+            protected override void OnDataContextChanged(EventArgs e)
+            {
+                base.OnDataContextChanged(e);
+                Attach(DataContext as ViewModels.TextDiffContext);
+            }
+
+            protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+            {
+                base.OnDetachedFromVisualTree(e);
+                Attach(null);
+            }
+
+            protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
+            {
+                base.OnAttachedToVisualTree(e);
+                Attach(DataContext as ViewModels.TextDiffContext);
+            }
+
+            protected override void OnPointerPressed(PointerPressedEventArgs e)
+            {
+                base.OnPointerPressed(e);
+
+                if (_ctx == null || !e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
+                    return;
+
+                var presenter = this.FindAncestorOfType<ThemedTextDiffPresenter>();
+                var idx = GetLineIndexAt(presenter, e);
+                if (idx < 0)
+                    return;
+
+                var info = presenter.GetLines()[idx];
+                if (!IsCheckable(presenter, info))
+                    return;
+
+                e.Handled = true;
+
+                if (info.Type == Models.TextDiffLineType.Indicator)
+                {
+                    _ctx.SetHunkChecked(info, _ctx.GetHunkCheckState(info) != true);
+                    return;
+                }
+
+                // The first line decides whether this drag checks or unchecks lines.
+                _dragState = !_ctx.IsLineChecked(info);
+                _lastDragIdx = idx;
+                _ctx.SetLinesChecked([info], _dragState.Value);
+                e.Pointer.Capture(this);
+            }
+
+            protected override void OnPointerMoved(PointerEventArgs e)
+            {
+                base.OnPointerMoved(e);
+
+                if (_dragState is not { } state || _ctx == null)
+                    return;
+
+                var presenter = this.FindAncestorOfType<ThemedTextDiffPresenter>();
+                var idx = GetLineIndexAt(presenter, e);
+                if (idx < 0 || idx == _lastDragIdx)
+                    return;
+
+                // Also handle the lines in between, in case the pointer moved over several lines at once.
+                var lines = presenter.GetLines();
+                var from = Math.Min(idx, _lastDragIdx);
+                var to = Math.Max(idx, _lastDragIdx);
+                var changed = new List<Models.TextDiffLine>();
+                for (var i = from; i <= to; i++)
+                {
+                    var info = lines[i];
+                    if (info.Type != Models.TextDiffLineType.Indicator && IsCheckable(presenter, info))
+                        changed.Add(info);
+                }
+
+                _lastDragIdx = idx;
+                _ctx.SetLinesChecked(changed, state);
+                e.Handled = true;
+            }
+
+            protected override void OnPointerReleased(PointerReleasedEventArgs e)
+            {
+                base.OnPointerReleased(e);
+
+                if (_dragState == null)
+                    return;
+
+                _dragState = null;
+                _lastDragIdx = -1;
+                e.Pointer.Capture(null);
+                e.Handled = true;
+            }
+
+            protected override void OnPointerCaptureLost(PointerCaptureLostEventArgs e)
+            {
+                base.OnPointerCaptureLost(e);
+                _dragState = null;
+                _lastDragIdx = -1;
+            }
+
+            private static bool IsCheckable(ThemedTextDiffPresenter presenter, Models.TextDiffLine line)
+            {
+                return line.Type switch
+                {
+                    Models.TextDiffLineType.Indicator => true,
+                    Models.TextDiffLineType.Added => presenter is CombinedTextDiffPresenter || !presenter.IsOld,
+                    Models.TextDiffLineType.Deleted => presenter is CombinedTextDiffPresenter || presenter.IsOld,
+                    _ => false,
+                };
+            }
+
+            private int GetLineIndexAt(ThemedTextDiffPresenter presenter, PointerEventArgs e)
+            {
+                var view = TextView;
+                if (presenter == null || view is not { VisualLinesValid: true })
+                    return -1;
+
+                var y = Math.Clamp(e.GetPosition(this).Y, 0, Math.Max(0, view.Bounds.Height - 1));
+                var visualLine = view.GetVisualLineFromVisualTop(y + view.VerticalOffset);
+                if (visualLine == null)
+                    return -1;
+
+                var idx = visualLine.FirstDocumentLine.LineNumber - 1;
+                return idx < presenter.GetLines().Count ? idx : -1;
+            }
+
+            private void Attach(ViewModels.TextDiffContext ctx)
+            {
+                if (_ctx == ctx)
+                    return;
+
+                if (_ctx != null)
+                    _ctx.PropertyChanged -= OnContextPropertyChanged;
+
+                _ctx = ctx;
+                _dragState = null;
+                _lastDragIdx = -1;
+
+                if (_ctx != null)
+                    _ctx.PropertyChanged += OnContextPropertyChanged;
+
+                IsVisible = _ctx is { CanCheckLines: true };
+                InvalidateVisual();
+            }
+
+            private void OnContextPropertyChanged(object sender, PropertyChangedEventArgs e)
+            {
+                if (e.PropertyName == nameof(ViewModels.TextDiffContext.CheckedLineCount))
+                    InvalidateVisual();
+            }
+
+            private ViewModels.TextDiffContext _ctx;
+            private bool? _dragState;
+            private int _lastDragIdx = -1;
+        }
+
         public class LineModifyTypeMargin : AbstractMargin
         {
             public LineModifyTypeMargin()
@@ -858,6 +1084,10 @@ namespace SourceGit.Views
 
         protected void TrySetChunk(ViewModels.TextDiffSelectedChunk chunk)
         {
+            // While lines are checked, the actions apply to the checked lines instead of the hovered chunk.
+            if (DataContext is ViewModels.TextDiffContext { CheckedLineCount: > 0 })
+                chunk = null;
+
             if (ViewModels.TextDiffSelectedChunk.IsChanged(SelectedChunk, chunk))
                 SelectedChunk = chunk;
         }
@@ -1031,6 +1261,7 @@ namespace SourceGit.Views
     {
         public CombinedTextDiffPresenter() : base(new TextArea(), new TextDocument())
         {
+            TextArea.LeftMargins.Add(new LineCheckMargin());
             TextArea.LeftMargins.Add(new LineNumberMargin(false, true));
             TextArea.LeftMargins.Add(new VerticalSeparatorMargin());
             TextArea.LeftMargins.Add(new LineNumberMargin(false, false));
@@ -1086,10 +1317,10 @@ namespace SourceGit.Views
 
                 var oldLineNumberVisible = !diff.IsNewOrDeletedFile || diff.OldMode != 0;
                 var newLineNumberVisible = !diff.IsNewOrDeletedFile || diff.NewMode != 0;
-                TextArea.LeftMargins[0].IsVisible = oldLineNumberVisible;
                 TextArea.LeftMargins[1].IsVisible = oldLineNumberVisible;
-                TextArea.LeftMargins[2].IsVisible = newLineNumberVisible;
+                TextArea.LeftMargins[2].IsVisible = oldLineNumberVisible;
                 TextArea.LeftMargins[3].IsVisible = newLineNumberVisible;
+                TextArea.LeftMargins[4].IsVisible = newLineNumberVisible;
             }
             else
             {
@@ -1214,6 +1445,7 @@ namespace SourceGit.Views
     {
         public SingleSideTextDiffPresenter() : base(new TextArea(), new TextDocument())
         {
+            TextArea.LeftMargins.Add(new LineCheckMargin());
             TextArea.LeftMargins.Add(new LineNumberMargin(true, false));
             TextArea.LeftMargins.Add(new VerticalSeparatorMargin());
             TextArea.LeftMargins.Add(new LineModifyTypeMargin());
@@ -1637,9 +1869,32 @@ namespace SourceGit.Views
             }
         }
 
+        protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+        {
+            base.OnDetachedFromVisualTree(e);
+            AttachContext(null);
+        }
+
+        protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
+        {
+            base.OnAttachedToVisualTree(e);
+            AttachContext(DataContext as ViewModels.TextDiffContext);
+        }
+
+        protected override void OnPointerEntered(PointerEventArgs e)
+        {
+            base.OnPointerEntered(e);
+
+            _isPointerInside = true;
+            UpdateCheckedLinesHotKeys();
+        }
+
         protected override void OnPointerExited(PointerEventArgs e)
         {
             base.OnPointerExited(e);
+
+            _isPointerInside = false;
+            UpdateCheckedLinesHotKeys();
 
             if (DataContext is ViewModels.TextDiffContext ctx)
                 ctx.SelectedChunk = null;
@@ -1649,6 +1904,7 @@ namespace SourceGit.Views
         {
             base.OnDataContextChanged(e);
             GotoLineBar?.Close();
+            AttachContext(DataContext as ViewModels.TextDiffContext);
         }
 
         public void ShowGotoLine()
@@ -1713,12 +1969,21 @@ namespace SourceGit.Views
             var tmpFile = Path.GetTempFileName();
             patch.Generate(tmpFile, false);
 
-            using var lockWatcher = repo.LockWatcher();
-            await new Commands.Apply(repo.FullPath, tmpFile, true, "nowarn", "--cache --index").ExecAsync();
+            try
+            {
+                using var lockWatcher = repo.LockWatcher();
+                var succ = await new Commands.Apply(repo.FullPath, tmpFile, true, "nowarn", "--cache --index").ExecAsync();
+                if (!succ)
+                    return;
 
-            vm.BlockNavigation.UpdateByChunk(chunk);
-            repo.MarkWorkingCopyDirtyManually();
-            File.Delete(tmpFile);
+                vm.SelectedChunk = null;
+                vm.BlockNavigation.UpdateByChunk(chunk);
+                repo.MarkWorkingCopyDirtyManually();
+            }
+            finally
+            {
+                File.Delete(tmpFile);
+            }
         }
 
         private async void OnUnstageChunk(object _1, RoutedEventArgs _2)
@@ -1739,12 +2004,21 @@ namespace SourceGit.Views
             var tmpFile = Path.GetTempFileName();
             patch.Generate(tmpFile, true);
 
-            using var lockWatcher = repo.LockWatcher();
-            await new Commands.Apply(repo.FullPath, tmpFile, true, "nowarn", "--cache --index --reverse").ExecAsync();
+            try
+            {
+                using var lockWatcher = repo.LockWatcher();
+                var succ = await new Commands.Apply(repo.FullPath, tmpFile, true, "nowarn", "--cache --index --reverse").ExecAsync();
+                if (!succ)
+                    return;
 
-            vm.BlockNavigation.UpdateByChunk(chunk);
-            repo.MarkWorkingCopyDirtyManually();
-            File.Delete(tmpFile);
+                vm.SelectedChunk = null;
+                vm.BlockNavigation.UpdateByChunk(chunk);
+                repo.MarkWorkingCopyDirtyManually();
+            }
+            finally
+            {
+                File.Delete(tmpFile);
+            }
         }
 
         private async void OnDiscardChunk(object _1, RoutedEventArgs _2)
@@ -1765,14 +2039,127 @@ namespace SourceGit.Views
             var tmpFile = Path.GetTempFileName();
             patch.Generate(tmpFile, true);
 
-            using var lockWatcher = repo.LockWatcher();
-            await new Commands.Apply(repo.FullPath, tmpFile, true, "nowarn", "--reverse").ExecAsync();
+            try
+            {
+                using var lockWatcher = repo.LockWatcher();
+                var succ = await new Commands.Apply(repo.FullPath, tmpFile, true, "nowarn", "--reverse").ExecAsync();
+                if (!succ)
+                    return;
 
-            vm.BlockNavigation.UpdateByChunk(chunk);
-            repo.MarkWorkingCopyDirtyManually();
-            File.Delete(tmpFile);
+                vm.SelectedChunk = null;
+                vm.BlockNavigation.UpdateByChunk(chunk);
+                repo.MarkWorkingCopyDirtyManually();
+            }
+            finally
+            {
+                File.Delete(tmpFile);
+            }
+        }
+
+        private void AttachContext(ViewModels.TextDiffContext ctx)
+        {
+            if (_ctx == ctx)
+                return;
+
+            if (_ctx != null)
+                _ctx.PropertyChanged -= OnContextPropertyChanged;
+
+            _ctx = ctx;
+
+            if (_ctx != null)
+                _ctx.PropertyChanged += OnContextPropertyChanged;
+
+            UpdateCheckedLinesHotKeys();
+        }
+
+        private void OnContextPropertyChanged(object sender, PropertyChangedEventArgs e)
+        {
+            if (e.PropertyName == nameof(ViewModels.TextDiffContext.CheckedLineCount))
+                UpdateCheckedLinesHotKeys();
+        }
+
+        private void UpdateCheckedLinesHotKeys()
+        {
+            if (BtnStageCheckedLines == null)
+                return;
+
+            // Like the hunk actions, the hotkeys are only active while the pointer is over the diff, so that they
+            // can not be triggered by accident while typing somewhere else.
+            if (_isPointerInside && _ctx is { CheckedLineCount: > 0 })
+            {
+                var syscmd = OperatingSystem.IsMacOS() ? "Cmd" : "Ctrl";
+                BtnStageCheckedLines.HotKey = KeyGesture.Parse($"{syscmd}+S");
+                BtnUnstageCheckedLines.HotKey = KeyGesture.Parse($"{syscmd}+U");
+                BtnDiscardCheckedLines.HotKey = KeyGesture.Parse($"{syscmd}+D");
+            }
+            else
+            {
+                BtnStageCheckedLines.HotKey = null;
+                BtnUnstageCheckedLines.HotKey = null;
+                BtnDiscardCheckedLines.HotKey = null;
+            }
+        }
+
+        private void OnClearCheckedLines(object _1, RoutedEventArgs _2)
+        {
+            _ctx?.ClearCheckedLines();
+        }
+
+        private async void OnStageCheckedLines(object _1, RoutedEventArgs _2)
+        {
+            if (_ctx is not { Option: { IsLocalChange: true, IsUnstaged: true } })
+                return;
+
+            await ApplyCheckedLinesAsync(false, "--cache --index");
+        }
+
+        private async void OnUnstageCheckedLines(object _1, RoutedEventArgs _2)
+        {
+            if (_ctx is not { Option: { IsLocalChange: true, IsUnstaged: false } })
+                return;
+
+            await ApplyCheckedLinesAsync(true, "--cache --index --reverse");
+        }
+
+        private async void OnDiscardCheckedLines(object _1, RoutedEventArgs _2)
+        {
+            if (_ctx is not { Option: { IsLocalChange: true, IsUnstaged: true } })
+                return;
+
+            await ApplyCheckedLinesAsync(true, "--reverse");
+        }
+
+        private async Task ApplyCheckedLinesAsync(bool revert, string extraArgs)
+        {
+            if (_ctx is not { Data: { } diff, Option: { } option, CheckedLineCount: > 0 } vm)
+                return;
+
+            if (this.FindAncestorOfType<Repository>()?.DataContext is not ViewModels.Repository repo)
+                return;
+
+            var tmpFile = Path.GetTempFileName();
+            try
+            {
+                var patch = new Models.SelectedLinesPatchGenerator(option, diff, vm.CheckedLines);
+                if (!patch.Generate(tmpFile, revert))
+                    return;
+
+                using var lockWatcher = repo.LockWatcher();
+                var succ = await new Commands.Apply(repo.FullPath, tmpFile, true, "nowarn", extraArgs).ExecAsync();
+                if (!succ)
+                    return;
+
+                vm.ClearCheckedLines();
+                repo.MarkWorkingCopyDirtyManually();
+            }
+            finally
+            {
+                File.Delete(tmpFile);
+            }
         }
 
         private ViewModels.TextDiffSelectedChunk _selectedChunk = null;
+        private ViewModels.TextDiffContext _ctx = null;
+        private bool _isPointerInside = false;
     }
 }
