@@ -9,8 +9,8 @@
              x:Class="SourceGit.Views.TextDiffView"
              x:DataType="vm:TextDiffContext"
              Background="{DynamicResource Brush.Contents}">
-  <Grid>
-    <ContentControl Content="{Binding}">
+  <Grid RowDefinitions="*,Auto">
+    <ContentControl Grid.Row="0" Content="{Binding}">
       <ContentControl.DataTemplates>
         <DataTemplate DataType="vm:CombinedTextDiff">
           <Grid ColumnDefinitions="*,1,12">
@@ -115,7 +115,7 @@
       </ContentControl.DataTemplates>
     </ContentControl>
 
-    <StackPanel x:Name="Popup" IsVisible="False" Orientation="Horizontal" VerticalAlignment="Top" HorizontalAlignment="Right" Effect="drop-shadow(0 0 8 #80000000)">
+    <StackPanel Grid.Row="0" x:Name="Popup" IsVisible="False" Orientation="Horizontal" VerticalAlignment="Top" HorizontalAlignment="Right" Effect="drop-shadow(0 0 8 #80000000)">
       <Button Classes="flat" x:Name="BtnStageChunk" BorderBrush="{DynamicResource Brush.FlatButton.FloatingBorder}" Click="OnStageChunk" IsVisible="{Binding Option.IsUnstaged}">
         <TextBlock>
           <Run Text="{DynamicResource Text.Hunk.Stage}"/>
@@ -149,17 +149,14 @@
         </TextBlock>
       </Button>
     </StackPanel>
-    <Border x:Name="CheckedLinesBar"
+    <Border Grid.Row="1"
+            x:Name="CheckedLinesBar"
             IsVisible="{Binding CheckedLineCount, Converter={x:Static c:IntConverters.IsGreaterThanZero}}"
-            VerticalAlignment="Bottom" HorizontalAlignment="Center"
-            Margin="0,0,0,12"
             Padding="8,4"
-            CornerRadius="4"
-            Background="{DynamicResource Brush.Popup}"
-            BorderBrush="{DynamicResource Brush.Border0}"
-            BorderThickness="1"
-            Effect="drop-shadow(0 0 8 #80000000)">
-      <StackPanel Orientation="Horizontal" Spacing="4">
+            Background="{DynamicResource Brush.ToolBar}"
+            BorderBrush="{DynamicResource Brush.Border2}"
+            BorderThickness="0,1,0,0">
+      <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="4">
         <TextBlock VerticalAlignment="Center" Margin="0,0,8,0"
                    Text="{Binding CheckedLineCount, Converter={x:Static c:StringConverters.FormatByResourceKey}, ConverterParameter='Diff.CheckedLines'}"/>
 
@@ -204,7 +201,8 @@
       </StackPanel>
     </Border>
 
-    <v:GotoLineBar x:Name="GotoLineBar"
+    <v:GotoLineBar Grid.Row="0"
+                   x:Name="GotoLineBar"
                    IsVisible="False"
                    VerticalAlignment="Top" HorizontalAlignment="Center"
                    Margin="0,4,0,0"
