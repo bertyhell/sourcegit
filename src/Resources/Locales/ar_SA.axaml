@@ -73,7 +73,6 @@
   <x:String x:Key="Text.BranchCM.CreatePR" xml:space="preserve">إنشاء طلب سحب...</x:String>
   <x:String x:Key="Text.BranchCM.CreatePRForUpstream" xml:space="preserve">إنشاء طلب سحب للمنبع ${0}$...</x:String>
   <x:String x:Key="Text.BranchCM.CustomAction" xml:space="preserve">إجراء مخصص</x:String>
-  <x:String x:Key="Text.BranchCM.Delete" xml:space="preserve">حذف ${0}$...</x:String>
   <x:String x:Key="Text.BranchCM.DeleteMultiBranches" xml:space="preserve">حذف الفروع المحددة ({0})...</x:String>
   <x:String x:Key="Text.BranchCM.EditDescription" xml:space="preserve">تعديل وصف ${0}$...</x:String>
   <x:String x:Key="Text.BranchCM.FastForward" xml:space="preserve">التقديم السريع إلى ${0}$</x:String>

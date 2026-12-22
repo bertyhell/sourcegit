@@ -59,7 +59,6 @@
   <x:String x:Key="Text.BranchCM.CreatePR" xml:space="preserve">Criar PR...</x:String>
   <x:String x:Key="Text.BranchCM.CreatePRForUpstream" xml:space="preserve">Criar PR para o upstream ${0}$...</x:String>
   <x:String x:Key="Text.BranchCM.CustomAction" xml:space="preserve">Ação personalizada</x:String>
-  <x:String x:Key="Text.BranchCM.Delete" xml:space="preserve">Excluir ${0}$...</x:String>
   <x:String x:Key="Text.BranchCM.DeleteMultiBranches" xml:space="preserve">Excluir {0} branches selecionados</x:String>
   <x:String x:Key="Text.BranchCM.EditDescription" xml:space="preserve">Editar descri ção para %{0}%...</x:String>
   <x:String x:Key="Text.BranchCM.FastForward" xml:space="preserve">Fast-Forward para ${0}$</x:String>

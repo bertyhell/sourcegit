@@ -1078,7 +1078,7 @@ namespace SourceGit.Views
                 };
 
                 var delete = new MenuItem().Track(kind, "Delete");
-                delete.Header = App.Text("BranchCM.Delete", branch.Name);
+                delete.Header = App.Text("BranchCM.DeleteLocal");
                 delete.Icon = this.CreateMenuIcon("Icons.Clear", ActionColor.Delete);
                 delete.Tag = "Delete/Back";
                 delete.IsEnabled = !branch.IsCurrent;
@@ -1432,7 +1432,7 @@ namespace SourceGit.Views
             };
 
             var delete = new MenuItem().Track(kind, "Delete");
-            delete.Header = App.Text("BranchCM.Delete", name);
+            delete.Header = App.Text("BranchCM.DeleteRemote");
             delete.Icon = this.CreateMenuIcon("Icons.Clear", ActionColor.Delete);
             delete.Tag = "Delete/Back";
             delete.Click += (_, e) =>
