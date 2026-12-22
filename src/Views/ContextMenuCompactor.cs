@@ -3,6 +3,7 @@ using System.Collections.Generic;
 
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Shapes;
 using Avalonia.Interactivity;
 
 namespace SourceGit.Views
@@ -31,7 +32,8 @@ namespace SourceGit.Views
         /// <summary>
         ///     Hooks up usage counting for every tracked item and, when enabled in the preferences,
         ///     moves the less used actions into a "More options" submenu. Sections started by a
-        ///     <c>section_header</c> item are compacted separately.
+        ///     <c>section_header</c> item are compacted separately, but share one submenu at the end
+        ///     of the menu, in which the section headers are repeated.
         /// </summary>
         public static void Compact(this ContextMenu menu, Control owner)
         {
@@ -63,21 +65,29 @@ namespace SourceGit.Views
             }
 
             var result = new List<object>();
-            var pending = new List<(MenuItem More, List<object> Hidden)>();
-            var changed = false;
+            var overflow = new List<object>();
             foreach (var section in sections)
             {
-                var compacted = CompactSection(section, owner, prefs.ContextMenuUsage, pending);
-                if (compacted != null)
-                    changed = true;
+                var (shown, hidden) = CompactSection(section, prefs.ContextMenuUsage);
 
-                if (result.Count > 0 && !IsSeparator(result[^1]))
+                if (result.Count > 0)
                     result.Add(new MenuItem() { Header = "-" });
 
-                result.AddRange(compacted ?? section);
+                result.AddRange(shown);
+
+                if (hidden.Count == 0)
+                    continue;
+
+                if (overflow.Count > 0)
+                    overflow.Add(new MenuItem() { Header = "-" });
+
+                if (section[0] is MenuItem header && header.Classes.Contains("section_header"))
+                    overflow.Add(CloneSectionHeader(header));
+
+                overflow.AddRange(hidden);
             }
 
-            if (!changed)
+            if (overflow.Count == 0)
                 return;
 
             // Detach every item from the menu before re-parenting it: an item added to another
@@ -86,17 +96,20 @@ namespace SourceGit.Views
             for (int i = menu.Items.Count - 1; i >= 0; i--)
                 menu.Items.RemoveAt(i);
 
-            foreach (var (more, hidden) in pending)
-            {
-                foreach (var item in hidden)
-                    more.Items.Add(item);
-            }
+            var more = new MenuItem();
+            more.Header = App.Text("ContextMenu.MoreOptions");
+            more.Icon = owner.CreateMenuIcon("Icons.More");
+            foreach (var item in overflow)
+                more.Items.Add(item);
+
+            result.Add(new MenuItem() { Header = "-" });
+            result.Add(more);
 
             foreach (var item in Clean(result))
                 menu.Items.Add(item);
         }
 
-        private static List<object> CompactSection(List<object> section, Control owner, Dictionary<string, Models.MenuActionUsage> stats, List<(MenuItem, List<object>)> pending)
+        private static (List<object> Shown, List<object> Hidden) CompactSection(List<object> section, Dictionary<string, Models.MenuActionUsage> stats)
         {
             var actions = new List<Models.ContextMenuAction>();
             string kind = null;
@@ -112,11 +125,11 @@ namespace SourceGit.Views
             }
 
             if (kind == null)
-                return null;
+                return (section, []);
 
             var visible = Models.ContextMenuUsage.SelectVisible(kind, actions, stats);
             if (visible == null)
-                return null;
+                return (section, []);
 
             var shown = new List<object>();
             var hidden = new List<object>();
@@ -142,15 +155,19 @@ namespace SourceGit.Views
                 shown.Add(item);
             }
 
-            var more = new MenuItem();
-            more.Header = App.Text("ContextMenu.MoreOptions");
-            more.Icon = owner.CreateMenuIcon("Icons.More");
-            pending.Add((more, Clean(hidden)));
+            return (Clean(shown), Clean(hidden));
+        }
 
-            var output = Clean(shown);
-            output.Add(new MenuItem() { Header = "-" });
-            output.Add(more);
-            return output;
+        private static MenuItem CloneSectionHeader(MenuItem header)
+        {
+            var clone = new MenuItem() { Header = header.Header };
+            clone.Classes.Add("section_header");
+
+            // A control can only have one parent, so the icon can not be shared.
+            if (header.Icon is Path icon)
+                clone.Icon = new Path() { Data = icon.Data, Width = icon.Width, Height = icon.Height, Stretch = icon.Stretch };
+
+            return clone;
         }
 
         private static void HookUsage(MenuItem item, List<string> keys)

@@ -73,7 +73,6 @@
   <x:String x:Key="Text.BranchCM.CreatePR" xml:space="preserve">Crea un PR...</x:String>
   <x:String x:Key="Text.BranchCM.CreatePRForUpstream" xml:space="preserve">Crea un PR per a la font ${0}$...</x:String>
   <x:String x:Key="Text.BranchCM.CustomAction" xml:space="preserve">Acció personalitzada</x:String>
-  <x:String x:Key="Text.BranchCM.Delete" xml:space="preserve">Suprimeix ${0}$...</x:String>
   <x:String x:Key="Text.BranchCM.DeleteMultiBranches" xml:space="preserve">Suprimeix les {0} branques seleccionades...</x:String>
   <x:String x:Key="Text.BranchCM.EditDescription" xml:space="preserve">Edita la descripció de ${0}$...</x:String>
   <x:String x:Key="Text.BranchCM.FastForward" xml:space="preserve">Avanç ràpid a ${0}$</x:String>

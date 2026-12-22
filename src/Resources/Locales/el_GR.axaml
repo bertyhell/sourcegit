@@ -69,7 +69,6 @@
   <x:String x:Key="Text.BranchCM.CreatePR" xml:space="preserve">Δημιουργία PR...</x:String>
   <x:String x:Key="Text.BranchCM.CreatePRForUpstream" xml:space="preserve">Δημιουργία PR για το upstream ${0}$...</x:String>
   <x:String x:Key="Text.BranchCM.CustomAction" xml:space="preserve">Προσαρμοσμένη ενέργεια</x:String>
-  <x:String x:Key="Text.BranchCM.Delete" xml:space="preserve">Διαγραφή ${0}$...</x:String>
   <x:String x:Key="Text.BranchCM.DeleteMultiBranches" xml:space="preserve">Διαγραφή {0} επιλεγμένων κλάδων</x:String>
   <x:String x:Key="Text.BranchCM.EditDescription" xml:space="preserve">Επεξεργασία περιγραφής για ${0}$...</x:String>
   <x:String x:Key="Text.BranchCM.FastForward" xml:space="preserve">Fast-Forward στο ${0}$</x:String>

@@ -64,7 +64,6 @@
   <x:String x:Key="Text.BranchCM.CreatePR" xml:space="preserve">צור PR...</x:String>
   <x:String x:Key="Text.BranchCM.CreatePRForUpstream" xml:space="preserve">צור PR ל־upstream ${0}$...</x:String>
   <x:String x:Key="Text.BranchCM.CustomAction" xml:space="preserve">פעולה מותאמת אישית</x:String>
-  <x:String x:Key="Text.BranchCM.Delete" xml:space="preserve">מחק ${0}$...</x:String>
   <x:String x:Key="Text.BranchCM.DeleteMultiBranches" xml:space="preserve">מחק {0} ה־branches שנבחרו</x:String>
   <x:String x:Key="Text.BranchCM.EditDescription" xml:space="preserve">ערוך תיאור ל־${0}$...</x:String>
   <x:String x:Key="Text.BranchCM.FastForward" xml:space="preserve">Fast-Forward אל ${0}$</x:String>

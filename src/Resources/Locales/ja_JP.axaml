@@ -73,7 +73,6 @@
   <x:String x:Key="Text.BranchCM.CreatePR" xml:space="preserve">プルリクエストを作成...</x:String>
   <x:String x:Key="Text.BranchCM.CreatePRForUpstream" xml:space="preserve">上流の ${0}$ にプルリクエストを作成...</x:String>
   <x:String x:Key="Text.BranchCM.CustomAction" xml:space="preserve">カスタムアクション</x:String>
-  <x:String x:Key="Text.BranchCM.Delete" xml:space="preserve">${0}$ を削除...</x:String>
   <x:String x:Key="Text.BranchCM.DeleteMultiBranches" xml:space="preserve">選択した {0} 個のブランチを削除...</x:String>
   <x:String x:Key="Text.BranchCM.EditDescription" xml:space="preserve">${0}$ の説明を編集...</x:String>
   <x:String x:Key="Text.BranchCM.FastForward" xml:space="preserve">${0}$ まで早送り</x:String>

@@ -72,8 +72,10 @@
   <x:String x:Key="Text.BranchCM.CreatePRFromTo" xml:space="preserve">Create PR from ${0}$ into ${1}$...</x:String>
   <x:String x:Key="Text.BranchCM.PushAndCreatePR" xml:space="preserve">Push ${0}$ and create PR into ${1}$...</x:String>
   <x:String x:Key="Text.BranchCM.CustomAction" xml:space="preserve">Custom Action</x:String>
-  <x:String x:Key="Text.BranchCM.Delete" xml:space="preserve">Delete ${0}$...</x:String>
+  <x:String x:Key="Text.BranchCM.DeleteLocal" xml:space="preserve">Delete local branch...</x:String>
+  <x:String x:Key="Text.BranchCM.DeleteLocalAndRemote" xml:space="preserve">Delete both local and remote branch...</x:String>
   <x:String x:Key="Text.BranchCM.DeleteMultiBranches" xml:space="preserve">Delete selected {0} branches...</x:String>
+  <x:String x:Key="Text.BranchCM.DeleteRemote" xml:space="preserve">Delete remote branch...</x:String>
   <x:String x:Key="Text.BranchCM.EditDescription" xml:space="preserve">Edit description for ${0}$...</x:String>
   <x:String x:Key="Text.BranchCM.FastForward" xml:space="preserve">Fast-Forward to ${0}$</x:String>
   <x:String x:Key="Text.BranchCM.FetchInto" xml:space="preserve">Fetch ${0}$ into ${1}$</x:String>

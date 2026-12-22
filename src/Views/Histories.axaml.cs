@@ -1866,6 +1866,7 @@ namespace SourceGit.Views
                 return null;
 
             var withHeaders = branches.Count > 1;
+            var deletableLocal = branches.Find(x => x.IsLocal && !x.IsCurrent);
             foreach (var branch in branches)
             {
                 if (menu.Items.Count > 0)
@@ -1885,7 +1886,7 @@ namespace SourceGit.Views
                 else if (branch.IsLocal)
                     FillLocalBranchItems(menu.Items, repo, branch, current, commit.IsMerged);
                 else
-                    FillRemoteBranchItems(menu.Items, repo, branch, current, commit.IsMerged);
+                    FillRemoteBranchItems(menu.Items, repo, branch, current, commit.IsMerged, deletableLocal);
             }
 
             menu.Compact(this);
@@ -2127,7 +2128,7 @@ namespace SourceGit.Views
             items.Add(rename);
 
             var delete = new MenuItem().Track(kind, "Delete");
-            delete.Header = App.Text("BranchCM.Delete", branch.Name);
+            delete.Header = App.Text("BranchCM.DeleteLocal");
             delete.Icon = this.CreateMenuIcon("Icons.Clear", ActionColor.Delete);
             delete.Click += (_, e) =>
             {
@@ -2180,7 +2181,7 @@ namespace SourceGit.Views
             items.Add(copy);
         }
 
-        private void FillRemoteBranchItems(ItemCollection items, ViewModels.Repository repo, Models.Branch branch, Models.Branch current, bool merged)
+        private void FillRemoteBranchItems(ItemCollection items, ViewModels.Repository repo, Models.Branch branch, Models.Branch current, bool merged, Models.Branch local)
         {
             var kind = Models.ContextMenuUsage.RemoteBranch;
             if (branch == null)
@@ -2229,7 +2230,7 @@ namespace SourceGit.Views
             items.Add(merge);
 
             var delete = new MenuItem().Track(kind, "Delete");
-            delete.Header = App.Text("BranchCM.Delete", name);
+            delete.Header = App.Text("BranchCM.DeleteRemote");
             delete.Icon = this.CreateMenuIcon("Icons.Clear", ActionColor.Delete);
             delete.Click += (_, e) =>
             {
@@ -2238,6 +2239,22 @@ namespace SourceGit.Views
                 e.Handled = true;
             };
             items.Add(delete);
+
+            if (local != null)
+            {
+                // Shares the `Delete` key, so it always stays next to the item that only deletes the remote branch.
+                var deleteBoth = new MenuItem().Track(kind, "Delete");
+                deleteBoth.Header = App.Text("BranchCM.DeleteLocalAndRemote");
+                deleteBoth.Icon = this.CreateMenuIcon("Icons.Clear", ActionColor.Delete);
+                deleteBoth.Click += (_, e) =>
+                {
+                    if (repo.CanCreatePopup())
+                        repo.ShowPopup(new ViewModels.DeleteBranch(repo, local, branch));
+                    e.Handled = true;
+                };
+                items.Add(deleteBoth);
+            }
+
             items.Add(new MenuItem() { Header = "-" });
 
             var compare = new MenuItem().Track(kind, "CompareWithHead");

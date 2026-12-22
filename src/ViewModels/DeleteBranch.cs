@@ -43,14 +43,21 @@ namespace SourceGit.ViewModels
             set;
         }
 
-        public DeleteBranch(Repository repo, Models.Branch branch)
+        /// <param name="remoteBranch">Remote branch to delete together with the local <paramref name="branch"/>.</param>
+        public DeleteBranch(Repository repo, Models.Branch branch, Models.Branch remoteBranch = null)
         {
             _repo = repo;
             Target = branch;
 
             if (branch.IsLocal)
             {
-                if (!string.IsNullOrEmpty(branch.Upstream))
+                if (remoteBranch != null)
+                {
+                    Upstream = remoteBranch;
+                    DeleteUpstream = true;
+                    DeleteUpstreamTip = App.Text("DeleteBranch.WithTrackingRemote", remoteBranch.FriendlyName);
+                }
+                else if (!string.IsNullOrEmpty(branch.Upstream))
                 {
                     var upstream = _repo.Branches.Find(x => x.FullName.Equals(branch.Upstream, StringComparison.Ordinal));
                     if (upstream != null && upstream.Name.Equals(branch.Name, StringComparison.Ordinal))

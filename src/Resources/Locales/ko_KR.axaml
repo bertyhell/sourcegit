@@ -67,7 +67,6 @@
   <x:String x:Key="Text.BranchCM.CreatePR" xml:space="preserve">PR 생성</x:String>
   <x:String x:Key="Text.BranchCM.CreatePRForUpstream" xml:space="preserve">업스트림 ${0}$에 대한 PR 생성...</x:String>
   <x:String x:Key="Text.BranchCM.CustomAction" xml:space="preserve">사용자 지정 작업</x:String>
-  <x:String x:Key="Text.BranchCM.Delete" xml:space="preserve">${0}$ 삭제...</x:String>
   <x:String x:Key="Text.BranchCM.DeleteMultiBranches" xml:space="preserve">선택한 {0}개의 브랜치 삭제</x:String>
   <x:String x:Key="Text.BranchCM.EditDescription" xml:space="preserve">${0}$ 설명 편집...</x:String>
   <x:String x:Key="Text.BranchCM.FastForward" xml:space="preserve">${0}$(으)로 Fast-Forward</x:String>
