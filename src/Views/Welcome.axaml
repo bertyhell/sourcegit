@@ -29,6 +29,7 @@
                Background="{DynamicResource Brush.Contents}"
                Watermark="{DynamicResource Text.Welcome.Search}"
                VerticalContentAlignment="Center"
+               PastingFromClipboard="OnPastingIntoSearchBox"
                Text="{Binding SearchFilter, Mode=TwoWay}">
         <TextBox.Styles>
           <Style Selector="TextBox:pointerover /template/ Border#PART_BorderElement">

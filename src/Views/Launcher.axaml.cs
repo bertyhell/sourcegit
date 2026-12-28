@@ -1,8 +1,10 @@
 using System;
+using System.Threading.Tasks;
 
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
 using Avalonia.Media;
 
@@ -218,6 +220,14 @@ namespace SourceGit.Views
                     return;
                 }
 
+                // Only reached when no text box has handled the paste.
+                if (e.Key == Key.V && e.KeyModifiers == cmdKey && vm.ActivePage.Popup == null)
+                {
+                    e.Handled = true;
+                    await CloneFromClipboardAsync(vm);
+                    return;
+                }
+
                 if (e.Key == Key.L)
                 {
                     if (vm.ActivePage.Data is not ViewModels.Welcome)
@@ -347,6 +357,30 @@ namespace SourceGit.Views
                 ViewModels.Preferences.Instance.Save();
 
             App.Quit(0);
+        }
+
+        private async Task CloneFromClipboardAsync(ViewModels.Launcher vm)
+        {
+            if (Clipboard is not { } clipboard)
+                return;
+
+            try
+            {
+                var text = await clipboard.TryGetTextAsync();
+                if (!Models.Remote.TryParseCloneURL(text, out _))
+                    return;
+            }
+            catch
+            {
+                // Ignore exceptions here.
+                return;
+            }
+
+            if (vm.ActivePage.Data is not ViewModels.Welcome)
+                vm.AddNewTab();
+
+            // `Clone` popup fills in the URL from the clipboard by itself.
+            ViewModels.Welcome.Instance.Clone();
         }
 
         private void OnPositionChanged(object sender, PixelPointEventArgs e)

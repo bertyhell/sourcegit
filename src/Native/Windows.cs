@@ -204,12 +204,22 @@ namespace SourceGit.Native
                 return;
             }
 
+            if (!Directory.Exists(path))
+                return;
+
             var dir = new DirectoryInfo(path).FullName + Path.DirectorySeparatorChar;
-            Process.Start(new ProcessStartInfo(dir)
+            try
             {
-                UseShellExecute = true,
-                CreateNoWindow = true,
-            });
+                Process.Start(new ProcessStartInfo(dir)
+                {
+                    UseShellExecute = true,
+                    CreateNoWindow = true,
+                });
+            }
+            catch (Exception e)
+            {
+                Models.Notification.Send(path, $"Failed to open '{dir}'. Reason: {e.Message}", true);
+            }
         }
 
         public void OpenWithDefaultEditor(string file)

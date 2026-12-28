@@ -35,6 +35,9 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      id-token: write
+      attestations: write
+      artifact-metadata: write
     steps:
       - name: Checkout sources
         uses: actions/checkout@v6
@@ -65,3 +68,7 @@ jobs:
             echo "::warning::No Windows packages were built; releasing without them."
           fi
           gh release create "$TAG" -t "$VERSION" --notes-from-tag packages/*
+      - name: Attest build provenance
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: packages/*
