@@ -11,6 +11,7 @@ namespace SourceGit.ViewModels
         WillCauseConflicts,
         UnknownError,
         NoConflicts,
+        CanFastForward,
     }
 
     public class Merge : Popup
@@ -150,13 +151,41 @@ namespace SourceGit.ViewModels
 
         private void Test()
         {
-            if (Native.OS.GitVersion < Models.GitVersions.TESTING_MERGE)
+            var canTestMerge = Native.OS.GitVersion >= Models.GitVersions.TESTING_MERGE;
+            var canAutoSelectFastForward = Mode == Models.MergeMode.Default;
+            if (!canTestMerge && !canAutoSelectFastForward)
                 return;
 
             TestingState = MergeTestingState.Testing;
 
             Task.Run(async () =>
             {
+                // `Into` is an ancestor of the source: the merge is a fast-forward, which can never conflict.
+                var canFastForward = await new Commands.IsAncestor(_repo.FullPath, Into, _sourceName)
+                    .GetResultAsync()
+                    .ConfigureAwait(false);
+
+                if (canFastForward)
+                {
+                    var selectFastForward = canAutoSelectFastForward && !await IsFastForwardOverriddenAsync().ConfigureAwait(false);
+
+                    Dispatcher.UIThread.Post(() =>
+                    {
+                        // Leave the mode alone if the user picked another one while testing.
+                        if (selectFastForward && Mode == Models.MergeMode.Default)
+                            Mode = Models.MergeMode.FastForward;
+
+                        TestingState = MergeTestingState.CanFastForward;
+                    });
+                    return;
+                }
+
+                if (!canTestMerge)
+                {
+                    Dispatcher.UIThread.Post(() => TestingState = MergeTestingState.Disabled);
+                    return;
+                }
+
                 var exitCode = await new Commands.MergeTree(_repo.FullPath, _sourceName, Into)
                     .GetExitCodeAsync()
                     .ConfigureAwait(false);
@@ -168,6 +197,21 @@ namespace SourceGit.ViewModels
                     _ => MergeTestingState.UnknownError,
                 });
             });
+        }
+
+        /// <summary>
+        ///     Whether git may be configured to not fast-forward by default, so that "Default" must be kept.
+        /// </summary>
+        private async Task<bool> IsFastForwardOverriddenAsync()
+        {
+            var config = new Commands.Config(_repo.FullPath);
+            var mergeFF = await config.GetAsync("merge.ff").ConfigureAwait(false);
+            if (mergeFF?.Trim().ToLowerInvariant() is "false" or "no" or "off" or "0")
+                return true;
+
+            // Options that match a merge mode have been selected already. Leave any other combination to git.
+            var mergeOptions = await config.GetAsync($"branch.{Into}.mergeoptions").ConfigureAwait(false);
+            return !string.IsNullOrWhiteSpace(mergeOptions);
         }
 
         private readonly Repository _repo = null;

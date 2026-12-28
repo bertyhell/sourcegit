@@ -141,6 +141,18 @@
 
         <StackPanel Orientation="Horizontal"
                     VerticalAlignment="Center"
+                    IsVisible="{Binding TestingState, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static vm:MergeTestingState.CanFastForward}}">
+          <Path Width="14" Height="14"
+                Data="{DynamicResource Icons.CheckCircled}"
+                Fill="Green"/>
+
+          <TextBlock Margin="8,0,0,0"
+                     VerticalAlignment="Center"
+                     Text="{DynamicResource Text.Merge.Test.CanFastForward}"/>
+        </StackPanel>
+
+        <StackPanel Orientation="Horizontal"
+                    VerticalAlignment="Center"
                     IsVisible="{Binding TestingState, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static vm:MergeTestingState.WillCauseConflicts}}">
           <Path Width="14" Height="14"
                 Data="{DynamicResource Icons.Error}"
