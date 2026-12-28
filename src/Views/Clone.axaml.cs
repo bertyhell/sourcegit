@@ -28,13 +28,36 @@ namespace SourceGit.Views
                 try
                 {
                     var text = await clipboard.TryGetTextAsync();
-                    if (Models.Remote.IsValidURL(text))
+                    if (Models.Remote.TryParseCloneURL(text, out var url))
+                        vm.Remote = url;
+                    else if (Models.Remote.IsValidURL(text))
                         vm.Remote = text;
                 }
                 catch
                 {
                     // Ignore exceptions here.
                 }
+            }
+        }
+
+        private async void OnPastingRemoteURL(object sender, RoutedEventArgs e)
+        {
+            if (sender is not TextBox textBox || TopLevel.GetTopLevel(this)?.Clipboard is not { } clipboard)
+                return;
+
+            e.Handled = true;
+
+            try
+            {
+                var text = await clipboard.TryGetTextAsync();
+                if (Models.Remote.TryParseCloneURL(text, out var url))
+                    textBox.SelectedText = url;
+                else if (!string.IsNullOrEmpty(text))
+                    textBox.SelectedText = text;
+            }
+            catch
+            {
+                // Ignore exceptions here.
             }
         }
 

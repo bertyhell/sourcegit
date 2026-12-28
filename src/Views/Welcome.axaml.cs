@@ -5,6 +5,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Input;
+using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
 using Avalonia.VisualTree;
 
@@ -129,6 +130,28 @@ namespace SourceGit.Views
         {
             SearchBox.Focus(NavigationMethod.Directional);
             e.Handled = true;
+        }
+
+        private async void OnPastingIntoSearchBox(object sender, RoutedEventArgs e)
+        {
+            if (TopLevel.GetTopLevel(this)?.Clipboard is not { } clipboard)
+                return;
+
+            e.Handled = true;
+
+            try
+            {
+                // `Clone` popup fills in the URL from the clipboard by itself.
+                var text = await clipboard.TryGetTextAsync();
+                if (Models.Remote.TryParseCloneURL(text, out _))
+                    ViewModels.Welcome.Instance.Clone();
+                else if (!string.IsNullOrEmpty(text))
+                    SearchBox.SelectedText = text;
+            }
+            catch
+            {
+                // Ignore exceptions here.
+            }
         }
 
         private void OnClearSearchFilter(object sender, RoutedEventArgs e)

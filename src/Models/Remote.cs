@@ -19,6 +19,9 @@ namespace SourceGit.Models
         [GeneratedRegex(@"^ssh://([\w\-]+@)?[\w\.\-]+(\:[0-9]+)?/([\w~%][\w\-\./~%]*)?[a-zA-Z0-9](\.git)?$")]
         private static partial Regex REG_SSH2();
 
+        [GeneratedRegex(@"^git\s+clone\s+")]
+        private static partial Regex REG_GIT_CLONE();
+
         [GeneratedRegex(@"^git@([\w\.\-]+):([\w\.\-/~%]+/[\w\-\.%]+)\.git$")]
         private static partial Regex REG_TO_VISIT_URL_CAPTURE();
 
@@ -51,16 +54,46 @@ namespace SourceGit.Models
             if (string.IsNullOrWhiteSpace(url))
                 return false;
 
-            foreach (var fmt in URL_FORMATS)
-            {
-                if (fmt.IsMatch(url))
-                    return true;
-            }
-
-            return url.StartsWith("file://", StringComparison.Ordinal) ||
+            return IsRemoteURL(url) ||
+                url.StartsWith("file://", StringComparison.Ordinal) ||
                 url.StartsWith("./", StringComparison.Ordinal) ||
                 url.StartsWith("../", StringComparison.Ordinal) ||
                 Directory.Exists(url);
+        }
+
+        /// <summary>
+        ///     Finds the remote URL in a text copied from a hosting platform: either the URL itself or a `git clone` command.
+        /// </summary>
+        public static bool TryParseCloneURL(string text, out string url)
+        {
+            url = null;
+
+            if (string.IsNullOrWhiteSpace(text))
+                return false;
+
+            var trimmed = text.Trim();
+            var command = REG_GIT_CLONE().Match(trimmed);
+            if (!command.Success)
+            {
+                if (trimmed.AsSpan().IndexOfAny(" \t\r\n") >= 0 || !IsRemoteURL(trimmed))
+                    return false;
+
+                url = trimmed;
+                return true;
+            }
+
+            var args = trimmed.Substring(command.Length).Split((char[])null, StringSplitOptions.RemoveEmptyEntries);
+            foreach (var arg in args)
+            {
+                var unquoted = arg.Trim('"', '\'');
+                if (IsRemoteURL(unquoted))
+                {
+                    url = unquoted;
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         public bool TryGetVisitURL(out string url)
@@ -142,6 +175,17 @@ namespace SourceGit.Models
             {
                 url = $"{baseURL}/pullrequestcreate?sourceRef={encodedBranch}";
                 return true;
+            }
+
+            return false;
+        }
+
+        private static bool IsRemoteURL(string text)
+        {
+            foreach (var fmt in URL_FORMATS)
+            {
+                if (fmt.IsMatch(text))
+                    return true;
             }
 
             return false;
