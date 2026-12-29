@@ -173,7 +173,10 @@ namespace SourceGit.ViewModels
 
         public override void SaveOptionsAsDefault()
         {
-            _repo.UIStates.SetTrackingOnPush = _tracking;
+            // Tracking is always turned on for branches without upstream, so it is not a choice to remember.
+            if (HasUpstream())
+                _repo.UIStates.SetTrackingOnPush = _tracking;
+
             _repo.UIStates.CheckSubmodulesOnPush = _checkSubmodules;
             _repo.UIStates.PushAllTags = _pushAllTags;
             _repo.UIStates.NoVerifyOnPush = _noVerify;
@@ -189,7 +192,7 @@ namespace SourceGit.ViewModels
             _repo.UIStates.NoVerifyOnPush = defaults.NoVerifyOnPush;
             _repo.UIStates.Save();
 
-            Tracking = defaults.SetTrackingOnPush;
+            Tracking = !HasUpstream() || defaults.SetTrackingOnPush;
             CheckSubmodules = defaults.CheckSubmodulesOnPush;
             PushAllTags = defaults.PushAllTags;
             NoVerify = defaults.NoVerifyOnPush;
@@ -234,10 +237,19 @@ namespace SourceGit.ViewModels
             var _ = _cancellation?.CancelAsync();
         }
 
+        private bool HasUpstream()
+        {
+            return !string.IsNullOrEmpty(_selectedLocalBranch?.Upstream);
+        }
+
         private void PostLocalBranchChanged()
         {
             if (_selectedLocalBranch == null)
                 return;
+
+            // Turn on `Set as tracking branch` if the selected local branch has no upstream. Otherwise, use the saved default.
+            // But don't change the visibility of the CheckBox, because it may be hidden by `PostSelectedRemoteChanged`.
+            Tracking = !HasUpstream() || _repo.UIStates.SetTrackingOnPush;
 
             var remotes = new List<Models.Remote>();
             remotes.AddRange(_repo.Remotes);
@@ -320,12 +332,13 @@ namespace SourceGit.ViewModels
                 var mergeTarget = new Commands.Config(_repo.FullPath).Get($"branch.\"{_selectedLocalBranch.Name}\".merge");
                 if (!string.IsNullOrEmpty(mergeTarget))
                 {
-                    var target = branches.Find(x => x.FullName.Equals(mergeTarget, StringComparison.Ordinal));
+                    var cleanName = mergeTarget.StartsWith("refs/heads/", StringComparison.Ordinal) ? mergeTarget.Substring(11) : mergeTarget;
+                    var target = branches.Find(x => x.Name.Equals(cleanName, StringComparison.Ordinal));
                     if (target == null)
                     {
                         target = new Models.Branch()
                         {
-                            Name = mergeTarget,
+                            Name = cleanName,
                             Remote = _selectedRemote.Name,
                             Head = "---", // Not used by `git push` command but used by Views
                         };
