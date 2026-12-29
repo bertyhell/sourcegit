@@ -479,6 +479,23 @@ namespace SourceGit.Views
             TextArea.LeftMargins.Add(new LineNumberMargin(this));
             TextArea.LeftMargins.Add(new VerticalSeparatorMargin());
             TextArea.TextView.BackgroundRenderers.Add(new LineBackgroundRenderer(this));
+            TextArea.TextView.BackgroundRenderers.Add(new LineFlashRenderer(this, () => _flashLine));
+        }
+
+        public void FlashLine(int line)
+        {
+            _flashLine = line;
+            _flashUntil = Environment.TickCount64 + 800;
+            TextArea.TextView.InvalidateLayer(KnownLayer.Background);
+
+            DispatcherTimer.RunOnce(() =>
+            {
+                if (Environment.TickCount64 >= _flashUntil)
+                {
+                    _flashLine = -1;
+                    TextArea.TextView.InvalidateLayer(KnownLayer.Background);
+                }
+            }, TimeSpan.FromMilliseconds(800));
         }
 
         public bool TryGetTopLine(out int line, out double fraction)
@@ -851,6 +868,8 @@ namespace SourceGit.Views
         private Vector? _syncedOffset;
         private LineCheckMargin _checkMargin;
         private FoldingManager _foldingManager;
+        private int _flashLine = -1;
+        private long _flashUntil;
     }
 
     public class MergeConflictMinimap : Control
@@ -1155,6 +1174,30 @@ namespace SourceGit.Views
             TheirsPresenter.SetFoldings(theirsRanges);
             ResultPresenter.SetFoldings(resultRanges);
             SyncScrollFrom(OursPresenter);
+        }
+
+        private void OnGotoLine(object sender, RoutedEventArgs e)
+        {
+            if (GotoLineBar.IsVisible)
+                GotoLineBar.Close();
+            else if (DataContext is ViewModels.MergeConflictEditor vm && vm.OursLines.Count > 0)
+                GotoLineBar.Open(vm.OursLines.Count);
+
+            e.Handled = true;
+        }
+
+        private void OnGotoLinePreview(object sender, int line)
+        {
+            // The input box has the focus, so no panel drives the scrolling. Scroll all three panels explicitly.
+            OursPresenter.TextArea.Caret.Line = line;
+            ScrollAllTo(Models.ConflictPanelType.Ours, line - 1);
+            OursPresenter.FlashLine(line);
+        }
+
+        private void OnGotoLineClosed(object sender, EventArgs e)
+        {
+            GotoLineBar.Close();
+            OursPresenter.TextArea.Focus();
         }
 
         private async void OnSaveAndStage(object sender, RoutedEventArgs e)
