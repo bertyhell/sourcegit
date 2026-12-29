@@ -466,6 +466,11 @@ namespace SourceGit.Models
                 return cached;
 
             var isInSubmodule = File.Exists($"{folder}/.git") || IsInSubmodule(Path.GetDirectoryName(folder));
+
+            // Keep the cache bounded. After clearing it, directories are just probed on the file system again.
+            if (_submoduleDirs.Count >= MAX_CACHED_SUBMODULE_DIRS)
+                _submoduleDirs.Clear();
+
             _submoduleDirs.TryAdd(folder, isInSubmodule);
             return isInSubmodule;
         }
@@ -531,6 +536,8 @@ namespace SourceGit.Models
                 }
             });
         }
+
+        private const int MAX_CACHED_SUBMODULE_DIRS = 4096;
 
         private readonly IRepository _repo;
         private readonly string _root;
