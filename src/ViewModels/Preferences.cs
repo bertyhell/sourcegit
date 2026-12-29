@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using System.Threading.Tasks;
+
 using Avalonia.Collections;
 using CommunityToolkit.Mvvm.ComponentModel;
 
@@ -37,9 +37,33 @@ namespace SourceGit.ViewModels
             set
             {
                 if (SetProperty(ref _locale, value) && !_isLoading)
+                {
                     App.SetLocale(value);
+                    RefreshLocalizedLabels();
+                }
             }
         }
+
+        [JsonIgnore]
+        public List<LocalizedText> CommitSearchMethodLabels { get; } =
+        [
+            new("Repository.Search.BySHA"),
+            new("Repository.Search.ByAuthor"),
+            new("Repository.Search.ByMessage"),
+            new("Repository.Search.ByPath"),
+            new("Repository.Search.ByContent"),
+        ];
+
+        [JsonIgnore]
+        public List<LocalizedText> CustomActionScopeLabels { get; } =
+        [
+            new("Configure.CustomAction.Scope.Repository"),
+            new("Configure.CustomAction.Scope.Commit"),
+            new("Configure.CustomAction.Scope.Branch"),
+            new("Configure.CustomAction.Scope.Tag"),
+            new("Configure.CustomAction.Scope.Remote"),
+            new("Configure.CustomAction.Scope.File"),
+        ];
 
         public string Theme
         {
@@ -191,6 +215,12 @@ namespace SourceGit.ViewModels
         {
             get => _check4UpdatesOnStartup;
             set => SetProperty(ref _check4UpdatesOnStartup, value);
+        }
+
+        public bool CheckRepositoryStatusOnWelcome
+        {
+            get => _checkRepositoryStatusOnWelcome;
+            set => SetProperty(ref _checkRepositoryStatusOnWelcome, value);
         }
 
         public string IgnoreUpdateTag
@@ -612,24 +642,6 @@ namespace SourceGit.ViewModels
             RemoveInvalidRepositoriesRecursive(RepositoryNodes);
         }
 
-        public void UpdateAvailableAIModels()
-        {
-            Task.Run(() =>
-            {
-                foreach (var service in OpenAIServices)
-                {
-                    try
-                    {
-                        service.FetchAvailableModels();
-                    }
-                    catch
-                    {
-                        // Ignore errors.
-                    }
-                }
-            });
-        }
-
         public void Save()
         {
             if (_isLoading || _isReadonly)
@@ -803,6 +815,14 @@ namespace SourceGit.ViewModels
             return changed;
         }
 
+        private void RefreshLocalizedLabels()
+        {
+            foreach (var label in CommitSearchMethodLabels)
+                label.Refresh();
+            foreach (var label in CustomActionScopeLabels)
+                label.Refresh();
+        }
+
         private static Preferences _instance = null;
 
         private bool _isLoading = true;
@@ -826,6 +846,7 @@ namespace SourceGit.ViewModels
         private bool _useCompactBranchNamesInGraph = true;
 
         private bool _check4UpdatesOnStartup = true;
+        private bool _checkRepositoryStatusOnWelcome = true;
         private double _lastCheckUpdateTime = 0;
         private string _ignoreUpdateTag = string.Empty;
 

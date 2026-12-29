@@ -7,7 +7,6 @@ using System.Text.Json.Serialization;
 using Azure.AI.OpenAI;
 using CommunityToolkit.Mvvm.ComponentModel;
 using OpenAI;
-using OpenAI.Chat;
 
 namespace SourceGit.AI
 {
@@ -21,39 +20,65 @@ namespace SourceGit.AI
 
         public string Server
         {
-            get;
-            set;
-        } = string.Empty;
-
-        public string ApiKey
-        {
-            get;
-            set;
-        } = string.Empty;
-
-        public bool ReadApiKeyFromEnv
-        {
-            get;
-            set;
-        } = false;
+            get => _server;
+            set
+            {
+                if (SetProperty(ref _server, value))
+                    OnPropertyChanged(nameof(HasValidApiKey));
+            }
+        }
 
         [JsonIgnore]
-        public List<string> AvailableModels
+        public bool HasValidApiKey
+        {
+            get => ApiKeyManager.Get(Server) != null;
+        }
+
+        [JsonIgnore]
+        public string CachedApiKey
         {
             get;
-            private set;
+            set;
+        } = string.Empty;
+
+        [JsonIgnore]
+        public List<string> CachedAvailableModels
+        {
+            get;
+            set;
         } = [];
 
         public string Model
         {
             get => _model;
-            set => SetProperty(ref _model, value);
+            set
+            {
+                if (SetProperty(ref _model, value))
+                {
+                    if (!_autoFetchAvailableModels)
+                    {
+                        if (string.IsNullOrEmpty(value))
+                            CachedAvailableModels = [];
+                        else
+                            CachedAvailableModels = [_model];
+                    }
+                }
+            }
         }
 
         public bool AutoFetchAvailableModels
         {
             get => _autoFetchAvailableModels;
-            set => SetProperty(ref _autoFetchAvailableModels, value);
+            set
+            {
+                if (SetProperty(ref _autoFetchAvailableModels, value))
+                {
+                    if (!value && !string.IsNullOrEmpty(_model))
+                        CachedAvailableModels = [_model];
+                    else
+                        CachedAvailableModels = [];
+                }
+            }
         }
 
         public string ReasoningEffortLevel
@@ -74,33 +99,36 @@ namespace SourceGit.AI
             set;
         } = string.Empty;
 
-        public void FetchAvailableModels()
+        public OpenAIClient GetOpenAIClient()
         {
-            if (!_autoFetchAvailableModels)
+            if (string.IsNullOrEmpty(CachedApiKey))
             {
-                if (!string.IsNullOrEmpty(Model))
-                    AvailableModels = [Model];
-                return;
+                var apiKey = ApiKeyManager.Get(Server);
+                if (apiKey == null)
+                {
+                    throw new InvalidOperationException(
+                        $"No API key configured for '{Server}'. " +
+                        "Please set it in Preferences → AI. " +
+                        "If you upgraded from an older version, your previous key was not migrated and must be re-configured.");
+                }
+
+                // `GetRawApiKey` may return null when the environment variable is missing.
+                CachedApiKey = apiKey.GetRawApiKey() ?? string.Empty;
+                if (string.IsNullOrEmpty(CachedApiKey))
+                {
+                    throw new InvalidOperationException(apiKey.Storage switch
+                    {
+                        ApiKeyStorage.EnvironmentVariable =>
+                            $"Environment variable '{apiKey.KeyToAccess}' is not set or is empty.",
+                        ApiKeyStorage.SystemKeychain =>
+                            $"Failed to read the API key for '{Server}' from the system keychain.",
+                        _ =>
+                            $"The API key for '{Server}' is empty. Please re-configure it in Preferences → AI.",
+                    });
+                }
             }
 
-            var allModels = GetOpenAIClient().GetOpenAIModelClient().GetModels();
-            AvailableModels = new List<string>();
-            foreach (var model in allModels.Value)
-                AvailableModels.Add(model.Id);
-
-            if (AvailableModels.Count > 0 && (string.IsNullOrEmpty(Model) || !AvailableModels.Contains(Model)))
-                Model = AvailableModels[0];
-        }
-
-        public ChatClient GetChatClient()
-        {
-            return !string.IsNullOrEmpty(Model) ? GetOpenAIClient().GetChatClient(Model) : null;
-        }
-
-        private OpenAIClient GetOpenAIClient()
-        {
-            var credential = new ApiKeyCredential(ReadApiKeyFromEnv ? Environment.GetEnvironmentVariable(ApiKey) : ApiKey);
-
+            var credential = new ApiKeyCredential(CachedApiKey);
             if (Server.Contains("openai.azure.com/", StringComparison.Ordinal))
             {
                 if (string.IsNullOrEmpty(ExtraHeaders))
@@ -118,6 +146,7 @@ namespace SourceGit.AI
         }
 
         private string _name = string.Empty;
+        private string _server = string.Empty;
         private string _model = string.Empty;
         private string _reasoningEffortLevel = Options.IgnoredReasoningEffortLevel;
         private bool _autoFetchAvailableModels = true;
