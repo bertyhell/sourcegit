@@ -100,7 +100,7 @@ namespace SourceGit.Views
                     ctx.QuadraticBezierTo(new Point(link.Control.X, link.Control.Y * rowHeight), new Point(link.End.X, endY));
                 }
 
-                var pen = link.IsHighlighted ? Models.CommitGraph.Pens[link.Color] : grayedPen;
+                var pen = link.IsHighlighted ? Models.CommitGraph.GetPen(link.Color) : grayedPen;
                 context.DrawGeometry(null, pen, geo);
             }
 
@@ -116,7 +116,7 @@ namespace SourceGit.Views
                     break;
 
                 var geo = new StreamGeometry();
-                var pen = line.IsHighlighted ? Models.CommitGraph.Pens[line.Color] : grayedPen;
+                var pen = line.IsHighlighted ? Models.CommitGraph.GetPen(line.Color) : grayedPen;
 
                 using (var ctx = geo.Open())
                 {
@@ -192,7 +192,7 @@ namespace SourceGit.Views
                 if (center.Y > bottom)
                     break;
 
-                var pen = dot.IsHighlighted ? Models.CommitGraph.Pens[dot.Color] : grayedPen;
+                var pen = dot.IsHighlighted ? Models.CommitGraph.GetPen(dot.Color) : grayedPen;
                 switch (dot.Type)
                 {
                     case Models.CommitGraph.DotType.Head:
